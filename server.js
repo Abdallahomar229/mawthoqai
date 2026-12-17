@@ -35,6 +35,7 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
 app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
   res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.set('Cache-Control', 'no-store');
   next();
 });
 
