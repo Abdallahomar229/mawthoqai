@@ -4,7 +4,16 @@
   "private": true,
   "description": "Mawthoq AI — Arabic AI-answer visibility service",
   "main": "server.js",
-  "engines": { "node": ">=20" },
-  "scripts": { "start": "node server.js", "migrate": "node scripts/migrate.js" },
-  "dependencies": { "express": "^4.21.2", "pg": "^8.13.1" }
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "migrate": "node scripts/migrate.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "nodemailer": "^6.10.1",
+    "pg": "^8.13.1"
+  }
 }

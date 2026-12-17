@@ -82,15 +82,20 @@ function limited(key, max, ms) {
 setInterval(() => hits.clear(), 6 * 3600e3).unref();
 
 /* ---------- email ---------- */
+let smtp = null;
 async function sendMail(to, subject, html) {
-  if (!env.RESEND_API_KEY) { console.log('[mail skipped]', to, subject); return; }
-  const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: env.MAIL_FROM || 'موثوق AI <ai@mawthoqpost.com>', to: [to], subject, html,
-      reply_to: env.REPLY_TO || 'ai@mawthoqpost.com' }),
-  });
-  if (!r.ok) console.error('resend', r.status, await r.text());
+  if (env.RESEND_API_KEY) {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: env.MAIL_FROM || 'موثوق AI <ai@mawthoqpost.com>', to: [to], subject, html, reply_to: env.REPLY_TO || 'ai@mawthoqpost.com' }),
+    });
+    if (r.ok) return;
+    console.error('resend', r.status, await r.text());
+  }
+  /* fallback: the server's own mail (Exim) with DKIM for mawthoqai.com */
+  if (!smtp) smtp = require('nodemailer').createTransport({ sendmail: true, newline: 'unix', path: '/usr/sbin/sendmail' });
+  await smtp.sendMail({ from: '"موثوق AI" <hello@mawthoqai.com>', replyTo: env.REPLY_TO || 'ai@mawthoqpost.com', to, subject, html });
 }
 const mailShell = (body) => `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:1.9;color:#020817;max-width:560px;margin:auto">
 <p style="font-weight:bold;font-size:18px;color:#2563eb">موثوق AI</p>${body}
