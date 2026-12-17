@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+a{color:#2563eb;text-decoration:none}a:hover{color:#1d4ed8}
+input{font-family:inherit}
+.lat{font-family:Inter,sans-serif}
+</style>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div dir="ltr" style="font-family: Inter, sans-serif; color: #020817; background: #ffffff; width: 100%;">
+
+<header style="border-bottom: 1px solid #e2e8f0; background: #ffffff;">
+<div style="max-width: 1200px; margin: 0 auto; padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; justify-content: space-between;">
+<a href="/" style="display: flex; align-items: center; gap: 10px; color: #020817;">
+<span style="width: 36px; height: 36px; border-radius: 10px; background: #2563eb; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px;">M</span>
+<span style="font-weight: 800; font-size: 20px;">Mawthoq <span style="color: #2563eb;">AI</span></span>
+<span style="font-size: 12px; color: #5c6b80; background: #f1f5f9; padding: 4px 10px; border-radius: 999px;">A Mawthoq company</span>
+</a>
+<nav style="display: flex; flex-wrap: wrap; gap: 28px; font-size: 15px;">
+<a href="#how" style="color: #1e293b;">How it works</a>
+<a href="#pricing" style="color: #1e293b;">Pricing</a>
+<a href="#faq" style="color: #1e293b;">FAQ</a>
+<a href="/blog" style="color: #1e293b;">Blog</a>
+</nav>
+<div style="display: flex; align-items: center; gap: 12px;">
+<a href="/" class="lat" style="color: #5c6b80; font-size: 14px; font-family: Almarai, sans-serif;">العربية</a>
+<a href="/login?lang=en" style="color: #1e293b; font-size: 15px; padding: 10px 16px;">Log in</a>
+<a href="#audit" style="background: #2563eb; color: #ffffff; font-weight: 700; font-size: 15px; padding: 11px 20px; border-radius: 10px;">Free visibility check</a>
+</div>
+</div>
+</header>
+
+<section id="audit" style="max-width: 1200px; margin: 0 auto; padding: 88px 24px 96px; display: flex; flex-wrap: wrap; gap: 56px; align-items: center;">
+<div style="flex: 1 1 480px; min-width: 0;">
+<p style="margin: 0 0 16px; color: #2563eb; font-weight: 700; font-size: 15px;">Visibility in Arabic AI answers</p>
+<h1 style="margin: 0 0 20px; font-weight: 800; font-size: 54px; line-height: 1.15; letter-spacing: -0.02em;">When your customers ask ChatGPT, does it name you?</h1>
+<p style="margin: 0 0 32px; font-size: 19px; line-height: 1.7; color: #5c6b80;">We measure how your brand shows up in ChatGPT, Gemini and Google AI answers across the Arab world, then raise it with articles on strong Arabic sites those answers rely on.</p>
+<form id="audit-form" method="post" action="/api/audit" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; max-width: 520px;">
+<label for="brand" style="font-size: 14px; font-weight: 700;">Brand name</label>
+<input id="brand" name="brand" required maxlength="80" type="text" placeholder="e.g. Elite Dental Clinics" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px;">
+<label for="site" style="font-size: 14px; font-weight: 700;">Website <span style="font-weight:400;color:#5c6b80">(optional)</span></label>
+<input id="site" name="site" type="url" placeholder="https://" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px;">
+<label for="email" style="font-size: 14px; font-weight: 700;">Email for your report</label>
+<input id="email" name="email" required type="email" placeholder="name@company.com" class="lat" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px; text-align: left;">
+<button type="submit" style="height: 52px; border: 0; border-radius: 10px; background: #2563eb; color: #ffffff; font-family: inherit; font-weight: 800; font-size: 17px; cursor: pointer;">Check my visibility</button>
+<p id="audit-msg" style="margin: 0; font-size: 13px; color: #5c6b80;">Report in minutes: you vs. your competitors. No card needed.</p>
+</form>
+</div>
+<div style="flex: 1 1 420px; min-width: 0; background: #f5f7fa; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
+<div style="display: flex; justify-content: space-between; align-items: center;">
+<span style="font-weight: 800; font-size: 17px;">Visibility report</span>
+<span style="font-size: 12px; color: #5c6b80; background: #ffffff; padding: 4px 10px; border-radius: 999px;">Illustrative example</span>
+</div>
+<div style="background: #ffffff; border-radius: 14px; padding: 16px 18px; border: 1px solid #e2e8f0;">
+<p style="margin: 0 0 6px; font-size: 13px; color: #5c6b80;">Customer question</p>
+<p style="margin: 0; font-size: 16px; font-weight: 700;">What is the best dental clinic in Riyadh?</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+<div style="background: #ffffff; border-radius: 12px; padding: 14px; border: 1px solid #e2e8f0;"><p class="lat" style="margin: 0 0 8px; font-size: 13px; font-weight: 700;">ChatGPT</p><p style="margin: 0; font-size: 14px; color: #dc2626; font-weight: 700;">Not mentioned</p></div>
+<div style="background: #ffffff; border-radius: 12px; padding: 14px; border: 1px solid #e2e8f0;"><p class="lat" style="margin: 0 0 8px; font-size: 13px; font-weight: 700;">Gemini</p><p style="margin: 0; font-size: 14px; color: #059669; font-weight: 700;">Mentioned</p></div>
+<div style="background: #ffffff; border-radius: 12px; padding: 14px; border: 1px solid #e2e8f0;"><p style="margin: 0 0 8px; font-size: 13px; font-weight: 700;">Google AI</p><p style="margin: 0; font-size: 14px; color: #dc2626; font-weight: 700;">Not mentioned</p></div>
+</div>
+<div style="background: #ffffff; border-radius: 14px; padding: 16px 18px; border: 1px solid #e2e8f0;">
+<p style="margin: 0 0 10px; font-size: 13px; color: #5c6b80;">Competitors named instead of you</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px;">
+<span style="font-size: 13px; background: #f1f5f9; padding: 6px 12px; border-radius: 8px;">[Competitor 1]</span>
+<span style="font-size: 13px; background: #f1f5f9; padding: 6px 12px; border-radius: 8px;">[Competitor 2]</span>
+<span style="font-size: 13px; background: #f1f5f9; padding: 6px 12px; border-radius: 8px;">[Competitor 3]</span>
+</div>
+</div>
+</div>
+</section>
+
+<section style="background: #f5f7fa; padding: 88px 24px;">
+<div style="max-width: 1200px; margin: 0 auto;">
+<h2 style="margin: 0 0 12px; font-weight: 800; font-size: 36px; text-align: center;">Your customers no longer just search. They ask.</h2>
+<p style="margin: 0 auto 48px; max-width: 680px; text-align: center; font-size: 18px; line-height: 1.9; color: #5c6b80;">AI answers recommend a few names, based on what trusted sites write about brands.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px;">
+<div style="background: #ffffff; border-radius: 16px; padding: 28px; border: 1px solid #e2e8f0;"><h3 style="margin: 0 0 10px; font-weight: 800; font-size: 20px;">One answer, not ten results</h3><p style="margin: 0; font-size: 16px; line-height: 1.7; color: #5c6b80;">The asker sees a direct recommendation. Brands left out are out of the running.</p></div>
+<div style="background: #ffffff; border-radius: 16px; padding: 28px; border: 1px solid #e2e8f0;"><h3 style="margin: 0 0 10px; font-weight: 800; font-size: 20px;">Sources shape the recommendation</h3><p style="margin: 0; font-size: 16px; line-height: 1.7; color: #5c6b80;">The more trusted Arabic articles mention your brand, the better its chance of appearing.</p></div>
+<div style="background: #ffffff; border-radius: 16px; padding: 28px; border: 1px solid #e2e8f0;"><h3 style="margin: 0 0 10px; font-weight: 800; font-size: 20px;">A ready publishing network</h3><p style="margin: 0; font-size: 16px; line-height: 1.7; color: #5c6b80;">We publish through the Mawthoq Post network of 21,000+ sites, including Arab and Gulf news outlets.</p></div>
+</div>
+</div>
+</section>
+
+<section id="how" style="max-width: 1200px; margin: 0 auto; padding: 96px 24px;">
+<h2 style="margin: 0 0 48px; font-weight: 800; font-size: 36px; text-align: center;">How it works</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px;">
+<div><span class="lat" style="display: inline-flex; width: 40px; height: 40px; border-radius: 10px; background: #eff4ff; color: #2563eb; font-weight: 700; align-items: center; justify-content: center;">1</span><h3 style="margin: 16px 0 8px; font-weight: 800; font-size: 19px;">We audit you</h3><p style="margin: 0; font-size: 16px; line-height: 1.7; color: #5c6b80;">We ask AI tools your customers' questions and track who gets named.</p></div>
+<div><span class="lat" style="display: inline-flex; width: 40px; height: 40px; border-radius: 10px; background: #eff4ff; color: #2563eb; font-weight: 700; align-items: center; justify-content: center;">2</span><h3 style="margin: 16px 0 8px; font-weight: 800; font-size: 19px;">We pick your questions</h3><p style="margin: 0; font-size: 16px; line-height: 1.7; color: #5c6b80;">You choose 10 questions you want answered with your name.</p></div>
+<div><span class="lat" style="display: inline-flex; width: 40px; height: 40px; border-radius: 10px; background: #eff4ff; color: #2563eb; font-weight: 700; align-items: center; justify-content: center;">3</span><h3 style="margin: 16px 0 8px; font-weight: 800; font-size: 19px;">We publish mentions</h3><p style="margin: 0; font-size: 16px; line-height: 1.7; color: #5c6b80;">Weekly, professionally written articles on strong Mawthoq Post sites.</p></div>
+<div><span class="lat" style="display: inline-flex; width: 40px; height: 40px; border-radius: 10px; background: #eff4ff; color: #2563eb; font-weight: 700; align-items: center; justify-content: center;">4</span><h3 style="margin: 16px 0 8px; font-weight: 800; font-size: 19px;">We measure monthly</h3><p style="margin: 0; font-size: 16px; line-height: 1.7; color: #5c6b80;">A monthly report in your dashboard: what went live and where you appear now.</p></div>
+</div>
+</section>
+
+<section id="pricing" style="background: #0d1030; color: #f1f5f9; padding: 96px 24px;">
+<div style="max-width: 1200px; margin: 0 auto;">
+<h2 style="margin: 0 0 12px; font-weight: 800; font-size: 36px; text-align: center; color: #ffffff;">Pricing</h2>
+<p style="margin: 0 0 16px; text-align: center; font-size: 17px; color: #94a3b8;">Start with the free check. Monthly plans renew automatically and cancel anytime. Yearly = 10 months.</p>
+<p style="margin: 0 auto 44px; width: fit-content; background: #4d7bff; color: #0d1030; font-weight: 800; font-size: 15px; padding: 8px 16px; border-radius: 999px;">Launch offer: 30% off the first 3 months for the first 10 clients</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; align-items: stretch;">
+<div style="background: #111540; border: 1px solid #1e2a5e; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
+<h3 style="margin: 0; font-weight: 800; font-size: 20px; color: #ffffff;">Visibility Report</h3>
+<p style="margin: 0;"><span class="lat" style="font-size: 40px; font-weight: 700; color: #ffffff;">$99</span><span style="color: #94a3b8; font-size: 15px;"> one-time</span></p>
+<p style="margin: 0; font-size: 15px; line-height: 1.8; color: #cbd5e1;">A detailed report on you and your competitors, plus a practical starting plan.</p>
+<a href="/subscribe?plan=report" style="margin-top: auto; text-align: center; border: 1px solid #4d7bff; color: #ffffff; padding: 12px; border-radius: 10px; font-weight: 700;">Get the report</a>
+</div>
+<div style="background: #111540; border: 1px solid #1e2a5e; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
+<h3 style="margin: 0; font-weight: 800; font-size: 20px; color: #ffffff;">Starter</h3>
+<p style="margin: 0;"><span class="lat" style="font-size: 40px; font-weight: 700; color: #ffffff;">$299</span><span style="color: #94a3b8; font-size: 15px;"> /month</span></p>
+<p style="margin: 0; font-size: 15px; line-height: 1.8; color: #cbd5e1;">4 mention articles a month on strong sites<br>Monthly visibility report<br>Client dashboard</p>
+<a href="/subscribe?plan=starter" style="margin-top: auto; text-align: center; border: 1px solid #4d7bff; color: #ffffff; padding: 12px; border-radius: 10px; font-weight: 700;">Subscribe</a>
+</div>
+<div style="background: #ffffff; color: #020817; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
+<div style="display: flex; justify-content: space-between; align-items: center;"><h3 style="margin: 0; font-weight: 800; font-size: 20px;">Growth</h3><span style="font-size: 12px; font-weight: 700; color: #2563eb; background: #eff4ff; padding: 4px 10px; border-radius: 999px;">Most popular</span></div>
+<p style="margin: 0;"><span class="lat" style="font-size: 40px; font-weight: 700;">$599</span><span style="color: #5c6b80; font-size: 15px;"> /month</span></p>
+<p style="margin: 0; font-size: 15px; line-height: 1.9; color: #334155;">10 mention articles a month<br>Your site optimized for AI answers<br>Monthly report and dashboard</p>
+<a href="/subscribe?plan=growth" style="margin-top: auto; text-align: center; background: #2563eb; color: #ffffff; padding: 12px; border-radius: 10px; font-weight: 800;">Subscribe</a>
+</div>
+<div style="background: #111540; border: 1px solid #1e2a5e; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
+<h3 style="margin: 0; font-weight: 800; font-size: 20px; color: #ffffff;">Lead</h3>
+<p style="margin: 0;"><span class="lat" style="font-size: 40px; font-weight: 700; color: #ffffff;">$999</span><span style="color: #94a3b8; font-size: 15px;"> /month</span></p>
+<p style="margin: 0; font-size: 15px; line-height: 1.8; color: #cbd5e1;">20 mention articles a month<br>Major Gulf newspapers<br>Weekly report</p>
+<a href="/subscribe?plan=lead" style="margin-top: auto; text-align: center; border: 1px solid #4d7bff; color: #ffffff; padding: 12px; border-radius: 10px; font-weight: 700;">Subscribe</a>
+</div>
+</div>
+<p style="margin: 36px 0 0; text-align: center; font-size: 15px; color: #94a3b8;">Marketing agency? 10% off from 3 clients, with white-label reports. <a href="mailto:ai@mawthoqpost.com" style="color: #4d7bff;">Contact us</a></p>
+</div>
+</section>
+
+<section id="faq" style="max-width: 860px; margin: 0 auto; padding: 96px 24px;">
+<h2 style="margin: 0 0 32px; font-weight: 800; font-size: 36px; text-align: center;">FAQ</h2>
+<div style="display: flex; flex-direction: column; gap: 12px;">
+<div style="border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 24px;"><h3 style="margin: 0 0 8px; font-weight: 800; font-size: 17px;">Do you guarantee ChatGPT will name me?</h3><p style="margin: 0; font-size: 16px; line-height: 1.7; color: #5c6b80;">No one can honestly guarantee that. We guarantee every agreed article goes live, and we measure the impact openly each month.</p></div>
+<div style="border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 24px;"><h3 style="margin: 0 0 8px; font-weight: 800; font-size: 17px;">Where are the articles published?</h3><p style="margin: 0; font-size: 16px; line-height: 1.7; color: #5c6b80;">On the strongest Mawthoq Post sites for your niche, and on our own sites when they fit.</p></div>
+<div style="border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 24px;"><h3 style="margin: 0 0 8px; font-weight: 800; font-size: 17px;">When will I see results?</h3><p style="margin: 0; font-size: 16px; line-height: 1.7; color: #5c6b80;">We publish weekly from month one, and your monthly report tracks every change.</p></div>
+<div style="border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 24px;"><h3 style="margin: 0 0 8px; font-weight: 800; font-size: 17px;">How do I pay?</h3><p style="margin: 0; font-size: 16px; line-height: 1.7; color: #5c6b80;">Auto-renewing PayPal subscription, USDT, or Vodafone Cash and InstaPay in Egypt.</p></div>
+<div style="border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 24px;"><h3 style="margin: 0 0 8px; font-weight: 800; font-size: 17px;">Can I cancel?</h3><p style="margin: 0; font-size: 16px; line-height: 1.7; color: #5c6b80;">Yes, anytime from your dashboard. Renewal stops the next month.</p></div>
+</div>
+</section>
+
+<section style="background: #2563eb; padding: 80px 24px; text-align: center;">
+<h2 style="margin: 0 0 16px; font-weight: 800; font-size: 36px; color: #ffffff;">See where you stand today</h2>
+<p style="margin: 0 0 28px; font-size: 18px; color: #dbe6ff;">A free check of your brand's visibility in AI answers.</p>
+<a href="#audit" style="display: inline-block; background: #ffffff; color: #2563eb; font-weight: 800; font-size: 17px; padding: 14px 28px; border-radius: 10px;">Free visibility check</a>
+</section>
+
+<footer style="background: #0d1030; color: #94a3b8; padding: 40px 24px;">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; align-items: center; font-size: 14px;">
+<span>Mawthoq AI — a Mawthoq Post company</span>
+<div style="display: flex; flex-wrap: wrap; gap: 20px;"><a href="/terms" style="color: #cbd5e1;">Terms</a><a href="/privacy" style="color: #cbd5e1;">Privacy</a><a href="/refund" style="color: #cbd5e1;">Refunds</a><a href="mailto:ai@mawthoqpost.com" style="color: #cbd5e1;">Contact</a></div>
+</div>
+</footer>
+
+</div>
+<script src="/app.js" defer></script>
+</body>
+</html>

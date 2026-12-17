@@ -1,0 +1,17 @@
+(function(){
+  var f=document.getElementById('audit-form');
+  if(f){
+    var en=document.documentElement.lang==='en';
+    f.addEventListener('submit',function(e){
+      e.preventDefault();
+      var b=f.querySelector('button[type=submit]'),m=document.getElementById('audit-msg');
+      b.disabled=true;var old=b.textContent;b.textContent=en?'Starting your check…':'نبدأ الفحص…';
+      fetch('/api/audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({brand:f.brand.value,email:f.email.value,site:f.site?f.site.value:'',lang:en?'en':'ar'})})
+      .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+      .then(function(x){if(x.ok&&x.j.url){location.href=x.j.url}else{throw new Error(x.j.error||'')}})
+      .catch(function(err){b.disabled=false;b.textContent=old;m.style.color='#b91c1c';m.textContent=err.message||(en?'Something went wrong. Try again.':'حدث خطأ، حاول مرة أخرى.')});
+    });
+  }
+  var p=document.querySelector('[data-poll]');
+  if(p){setTimeout(function(){location.reload()},6000)}
+})();

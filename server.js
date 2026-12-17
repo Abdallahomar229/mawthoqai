@@ -1,0 +1,372 @@
+'use strict';
+const express = require('express');
+const crypto = require('crypto');
+const path = require('path');
+const fs = require('fs');
+const { Pool } = require('pg');
+const audit = require('./lib/audit');
+const { render, esc } = require('./lib/view');
+
+const env = process.env;
+const BASE = (env.BASE_URL || 'https://mawthoqai.com').replace(/\/$/, '');
+const PORT = env.PORT || 3000;
+const SECRET = env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
+const pool = new Pool({
+  connectionString: env.DATABASE_URL,
+  max: 10, idleTimeoutMillis: 300000, keepAlive: true, connectionTimeoutMillis: 8000,
+});
+pool.on('error', (e) => console.error('pg idle error', e.message));
+const q = (text, params) => pool.query(text, params);
+
+const PLANS = {
+  report:  { name: 'تقرير الظهور', price: 99,  kind: 'once' },
+  starter: { name: 'انطلاقة',      price: 299, kind: 'sub', articles: 4,  planEnv: 'PAYPAL_PLAN_STARTER' },
+  growth:  { name: 'نمو',          price: 599, kind: 'sub', articles: 10, planEnv: 'PAYPAL_PLAN_GROWTH' },
+  lead:    { name: 'ريادة',        price: 999, kind: 'sub', articles: 20, planEnv: 'PAYPAL_PLAN_LEAD' },
+};
+
+const app = express();
+app.set('trust proxy', true);
+app.disable('x-powered-by');
+app.use(express.json({ limit: '50kb' }));
+app.use(express.urlencoded({ extended: false, limit: '50kb' }));
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
+/* ---------- sessions ---------- */
+function sign(v) { return v + '.' + crypto.createHmac('sha256', SECRET).update(v).digest('base64url'); }
+function unsign(s) {
+  if (!s || s.indexOf('.') < 0) return null;
+  const v = s.slice(0, s.lastIndexOf('.'));
+  const a = Buffer.from(sign(v)), b = Buffer.from(s);
+  return a.length === b.length && crypto.timingSafeEqual(a, b) ? v : null;
+}
+function cookies(req) {
+  const out = {};
+  (req.headers.cookie || '').split(';').forEach((p) => {
+    const i = p.indexOf('='); if (i > 0) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
+  });
+  return out;
+}
+async function startSession(res, userId) {
+  const id = crypto.randomBytes(24).toString('base64url');
+  await q('insert into sessions(id,user_id,expires_at) values($1,$2,now()+interval \'60 days\')', [id, userId]);
+  res.cookie('mai', sign(id), { httpOnly: true, secure: true, sameSite: 'lax', maxAge: 60 * 864e5, path: '/' });
+}
+app.use(async (req, res, next) => {
+  req.user = null;
+  const sid = unsign(cookies(req).mai);
+  if (sid) {
+    try {
+      const r = await q('select u.* from sessions s join users u on u.id=s.user_id where s.id=$1 and s.expires_at>now()', [sid]);
+      req.user = r.rows[0] || null; req.sid = sid;
+    } catch (e) { console.error(e.message); }
+  }
+  next();
+});
+const needUser = (req, res, next) => req.user ? next() : res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
+
+/* ---------- rate limit ---------- */
+const hits = new Map();
+function limited(key, max, ms) {
+  const now = Date.now(), arr = (hits.get(key) || []).filter((t) => now - t < ms);
+  arr.push(now); hits.set(key, arr);
+  return arr.length > max;
+}
+setInterval(() => hits.clear(), 6 * 3600e3).unref();
+
+/* ---------- email ---------- */
+async function sendMail(to, subject, html) {
+  if (!env.RESEND_API_KEY) { console.log('[mail skipped]', to, subject); return; }
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: env.MAIL_FROM || 'موثوق AI <ai@mawthoqpost.com>', to: [to], subject, html,
+      reply_to: env.REPLY_TO || 'ai@mawthoqpost.com' }),
+  });
+  if (!r.ok) console.error('resend', r.status, await r.text());
+}
+const mailShell = (body) => `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:1.9;color:#020817;max-width:560px;margin:auto">
+<p style="font-weight:bold;font-size:18px;color:#2563eb">موثوق AI</p>${body}
+<p style="color:#5c6b80;font-size:13px;margin-top:28px">فريق موثوق AI — من عائلة موثوق بوست</p></div>`;
+
+/* ---------- pages ---------- */
+const page = (name, vars) => render(name, vars);
+app.get('/', (req, res) => res.send(page('home-ar', {
+  title: 'موثوق AI — اظهر في إجابات ChatGPT وGemini بالعربية',
+  description: 'نقيس ظهور علامتك في إجابات الذكاء الاصطناعي ونرفعه بمقالات على مواقع عربية قوية. ابدأ بفحص مجاني.',
+})));
+app.get('/en', (req, res) => res.send(page('home-en', {
+  title: 'Mawthoq AI — Get named in Arabic AI answers',
+  description: 'We measure your brand visibility in ChatGPT, Gemini and Google AI answers across the Arab world, and raise it with articles on strong Arabic sites.',
+})));
+
+/* ---------- audit ---------- */
+app.post('/api/audit', async (req, res) => {
+  const en = req.body.lang === 'en';
+  const brand = String(req.body.brand || '').trim().slice(0, 80);
+  const email = String(req.body.email || '').trim().toLowerCase().slice(0, 160);
+  let site = String(req.body.site || '').trim().slice(0, 200);
+  if (brand.length < 2) return res.status(400).json({ error: en ? 'Enter your brand name.' : 'اكتب اسم علامتك.' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return res.status(400).json({ error: en ? 'Enter a valid email.' : 'اكتب بريدًا صحيحًا.' });
+  if (site && !/^https?:\/\//i.test(site)) site = 'https://' + site;
+  if (limited('a:' + req.ip, 4, 3600e3) || limited('e:' + email, 3, 86400e3))
+    return res.status(429).json({ error: en ? 'Too many checks. Try again later.' : 'وصلت للحد المسموح من الفحوص، حاول لاحقًا.' });
+  try {
+    const id = crypto.randomBytes(9).toString('base64url');
+    await q('insert into audits(id,brand,email,site,lang,status,ip) values($1,$2,$3,$4,$5,$6,$7)',
+      [id, brand, email, site || null, en ? 'en' : 'ar', 'running', req.ip]);
+    await q(`insert into leads(email,source) values($1,'audit') on conflict (email) do nothing`, [email]);
+    res.json({ url: '/r/' + id });
+    runAudit(id).catch((e) => console.error('audit', id, e));
+  } catch (e) {
+    console.error(e); res.status(500).json({ error: en ? 'Something went wrong.' : 'حدث خطأ، حاول مرة أخرى.' });
+  }
+});
+
+async function runAudit(id) {
+  const a = (await q('select * from audits where id=$1', [id])).rows[0];
+  try {
+    const result = await audit.run({ brand: a.brand, site: a.site, env });
+    await q('update audits set status=$2,result=$3,score=$4,finished_at=now() where id=$1',
+      [id, 'done', result, result.score]);
+    await sendMail(a.email, `نتيجة فحص ظهور ${a.brand} في إجابات الذكاء الاصطناعي`, mailShell(
+      `<p>أهلًا،</p><p>انتهى فحص ظهور <b>${esc(a.brand)}</b>: تظهر علامتك في <b>${result.score}%</b> من الإجابات التي فحصناها.</p>
+       <p><a href="${BASE}/r/${id}" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">اعرض التقرير كاملًا</a></p>
+       <p>عرض الإطلاق: خصم 30% لأول 3 أشهر لأول 10 عملاء.</p>`));
+  } catch (e) {
+    await q('update audits set status=$2,error=$3,finished_at=now() where id=$1', [id, 'failed', String(e.message || e).slice(0, 500)]);
+    throw e;
+  }
+}
+
+app.get('/r/:id', async (req, res, next) => {
+  const a = (await q('select * from audits where id=$1', [req.params.id])).rows[0];
+  if (!a) return next();
+  const date = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { dateStyle: 'long', timeZone: 'Africa/Cairo' }).format(a.created_at);
+  if (a.status !== 'done') {
+    const failed = a.status === 'failed';
+    return res.send(page('simple', {
+      title: 'فحص ظهور ' + a.brand,
+      body: failed
+        ? `<div class="notice">تعذّر إكمال الفحص الآن بسبب ضغط على أدوات الذكاء الاصطناعي. سنعيد المحاولة ونرسل النتيجة إلى بريدك.</div>`
+        : `<div class="card center-col" style="padding:48px" data-poll><span class="spinner"></span><h1 class="h1-sm">نفحص ظهور ${esc(a.brand)} الآن</h1><p class="muted">يستغرق الفحص دقيقة إلى دقيقتين. ستُحدَّث الصفحة تلقائيًا، وسنرسل النتيجة إلى بريدك أيضًا.</p></div>`,
+    }));
+  }
+  const r = a.result;
+  const pill = (v) => v === true ? '<span class="pill yes">ذُكرت</span>' : v === false ? '<span class="pill no">لم تُذكر</span>' : '<span class="pill off">لم يُفحص</span>';
+  const top = r.competitors[0];
+  res.send(page('result', {
+    brand: a.brand, date, score: r.score, qCount: r.questions.length,
+    headerNote: 'أُرسلت نسخة من التقرير إلى بريدك',
+    headline: r.score === 0 ? 'لا تظهر في الإجابات التي فحصناها بعد' : `تظهر في <span class="lat">${r.hits}</span> من <span class="lat">${r.total}</span> إجابات`,
+    enginesText: r.engines.map((e) => `<bdi>${esc(e.label)}</bdi>`).join(' وكذلك '),
+    topCompetitorLine: top ? `أكثر علامة ذُكرت: ${esc(top.name)} (<span class="lat">${top.count}/${r.total}</span>)` : 'لم تُذكر علامات محددة كثيرًا',
+    engineHeads: r.engines.map((e) => `<th class="lat">${esc(e.label)}</th>`).join(''),
+    rows: r.questions.map((x) => `<tr><td>${esc(x.q)}</td>${r.engines.map((e) => `<td>${pill(x.hits[e.key])}</td>`).join('')}</tr>`).join(''),
+    competitors: r.competitors.slice(0, 6).map((c) => `<div class="row-between"><span>${esc(c.name)}</span><span class="lat" style="font-weight:700">${c.count}/${r.total}</span></div>`).join('')
+      || '<p class="muted" style="margin:0">لم تتكرر علامات بعينها في الإجابات، وهذه فرصة لأن تكون أول اسم يُذكر.</p>',
+    pendingBlock: '',
+  }));
+});
+
+/* ---------- auth ---------- */
+app.get('/login', (req, res) => res.send(page('login', {
+  next: esc(String(req.query.next || '/app')), google: env.GOOGLE_CLIENT_ID ? '' : 'style="display:none"', msg: '',
+})));
+app.post('/login', async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const next = safeNext(req.body.next);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || limited('l:' + req.ip, 6, 3600e3))
+    return res.send(page('login', { next: esc(next), google: env.GOOGLE_CLIENT_ID ? '' : 'style="display:none"', msg: '<div class="notice">اكتب بريدًا صحيحًا وحاول مرة أخرى.</div>' }));
+  const token = crypto.randomBytes(24).toString('base64url');
+  await q('insert into login_tokens(token,email,next,expires_at) values($1,$2,$3,now()+interval \'30 minutes\')', [token, email, next]);
+  await sendMail(email, 'رابط الدخول إلى موثوق AI', mailShell(
+    `<p>اضغط الزر للدخول إلى لوحتك. الرابط صالح لمدة 30 دقيقة ولمرة واحدة.</p>
+     <p><a href="${BASE}/auth/magic?t=${token}" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">ادخل إلى لوحتك</a></p>`));
+  res.send(page('simple', { title: 'تحقق من بريدك', body: `<div class="card center-col" style="padding:48px"><h1 class="h1-sm">أرسلنا رابط الدخول إلى بريدك</h1><p class="muted">افتح الرسالة واضغط «ادخل إلى لوحتك». إن لم تجدها فراجع مجلد الرسائل غير المرغوبة.</p></div>` }));
+});
+function safeNext(n) { n = String(n || '/app'); return n.startsWith('/') && !n.startsWith('//') ? n : '/app'; }
+async function userFor(email, name) {
+  const r = await q(`insert into users(email,name) values($1,$2) on conflict (email) do update set name=coalesce(users.name,excluded.name) returning *`, [email, name || null]);
+  return r.rows[0];
+}
+app.get('/auth/magic', async (req, res) => {
+  const r = await q('update login_tokens set used_at=now() where token=$1 and used_at is null and expires_at>now() returning *', [String(req.query.t || '')]);
+  if (!r.rows[0]) return res.send(page('simple', { title: 'انتهى الرابط', body: '<div class="notice">انتهت صلاحية رابط الدخول. <a href="/login">اطلب رابطًا جديدًا</a>.</div>' }));
+  const u = await userFor(r.rows[0].email);
+  await startSession(res, u.id);
+  res.redirect(r.rows[0].next || '/app');
+});
+app.get('/auth/google', (req, res) => {
+  if (!env.GOOGLE_CLIENT_ID) return res.redirect('/login');
+  const state = sign(safeNext(req.query.next));
+  res.cookie('mai_st', state, { httpOnly: true, secure: true, sameSite: 'lax', maxAge: 600e3 });
+  const p = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: BASE + '/auth/google/callback', response_type: 'code', scope: 'openid email profile', state, prompt: 'select_account' });
+  res.redirect('https://accounts.google.com/o/oauth2/v2/auth?' + p);
+});
+app.get('/auth/google/callback', async (req, res) => {
+  try {
+    if (!req.query.state || req.query.state !== cookies(req).mai_st) throw new Error('state');
+    const next = unsign(String(req.query.state)) || '/app';
+    const t = await (await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ code: String(req.query.code), client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: BASE + '/auth/google/callback', grant_type: 'authorization_code' }) })).json();
+    const info = await (await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + t.access_token } })).json();
+    if (!info.email || !info.email_verified) throw new Error('email');
+    const u = await userFor(info.email.toLowerCase(), info.name);
+    await startSession(res, u.id);
+    res.redirect(safeNext(next));
+  } catch (e) { console.error('google', e.message); res.redirect('/login'); }
+});
+app.post('/logout', async (req, res) => {
+  if (req.sid) await q('delete from sessions where id=$1', [req.sid]);
+  res.clearCookie('mai'); res.redirect('/');
+});
+
+/* ---------- onboarding & dashboard ---------- */
+app.get('/onboarding', needUser, async (req, res) => {
+  const p = (await q('select * from profiles where user_id=$1', [req.user.id])).rows[0] || {};
+  const last = (await q('select result from audits where email=$1 and status=$2 order by created_at desc limit 1', [req.user.email, 'done'])).rows[0];
+  const qs = p.questions || (last ? last.result.questions.map((x) => x.q) : []);
+  res.send(page('onboarding', {
+    brand: p.brand || '', site: p.site || '', niche: p.niche || '', market: p.market || '',
+    competitors: (p.competitors || []).join('\n'), questions: qs.join('\n'),
+  }));
+});
+app.post('/onboarding', needUser, async (req, res) => {
+  const lines = (v, n) => String(v || '').split('\n').map((s) => s.trim()).filter(Boolean).slice(0, n);
+  await q(`insert into profiles(user_id,brand,site,niche,market,competitors,questions,updated_at) values($1,$2,$3,$4,$5,$6,$7,now())
+    on conflict (user_id) do update set brand=$2,site=$3,niche=$4,market=$5,competitors=$6,questions=$7,updated_at=now()`,
+    [req.user.id, String(req.body.brand || '').slice(0, 80), String(req.body.site || '').slice(0, 200), String(req.body.niche || '').slice(0, 80),
+     String(req.body.market || '').slice(0, 80), lines(req.body.competitors, 5), lines(req.body.questions, 10)]);
+  res.redirect('/app');
+});
+app.get('/app', needUser, async (req, res) => {
+  const uid = req.user.id;
+  const [p, sub, arts, last] = await Promise.all([
+    q('select * from profiles where user_id=$1', [uid]),
+    q(`select * from subscriptions where user_id=$1 order by created_at desc limit 1`, [uid]),
+    q('select * from articles where user_id=$1 order by coalesce(published_at,created_at) desc limit 12', [uid]),
+    q('select * from audits where email=$1 and status=$2 order by created_at desc limit 1', [req.user.email, 'done']),
+  ]);
+  const prof = p.rows[0];
+  if (!prof) return res.redirect('/onboarding');
+  const s = sub.rows[0];
+  const plan = s && PLANS[s.plan];
+  const published = arts.rows.filter((a) => a.status === 'published').length;
+  const st = { published: ['منشور', 'yes'], writing: ['قيد الكتابة', 'wait'], scheduled: ['مجدول', 'off'], review: ['قيد النشر', 'wait'] };
+  const r = last.rows[0] && last.rows[0].result;
+  res.send(page('dashboard', {
+    name: req.user.name || req.user.email, brand: prof.brand,
+    planName: plan ? plan.name : 'بدون باقة', renew: s && s.status === 'active' ? 'اشتراك نشط' : '<a href="/#pricing">اختر باقة</a>',
+    score: r ? r.score + '%' : '—', published, target: plan && plan.articles ? plan.articles : '—',
+    qHits: r ? r.questions.filter((x) => Object.values(x.hits).some((v) => v === true)).length : '—', qTotal: r ? r.questions.length : '—',
+    articles: arts.rows.map((a) => `<div class="row-between" style="font-size:15px"><span>${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>` : esc(a.title)}</span><span class="pill ${(st[a.status] || st.scheduled)[1]}">${(st[a.status] || st.scheduled)[0]}</span></div>`).join('')
+      || '<p class="muted" style="margin:0">ستظهر هنا مقالات الذكر فور جدولتها.</p>',
+    questions: (prof.questions || []).map((x, i) => `<div class="row-between" style="font-size:15px;padding:10px 0;border-top:1px solid #f1f5f9"><span><span class="lat muted">${i + 1}.</span> ${esc(x)}</span></div>`).join('')
+      || '<p class="muted">لم تحدد أسئلتك بعد. <a href="/onboarding">حددها الآن</a></p>',
+    upsell: s && s.status === 'active' ? '' : '<div class="notice">ابدأ باقة شهرية لننشر مقالات الذكر ونقيس ظهورك كل شهر. <a href="/subscribe?plan=growth">ابدأ باقة نمو</a></div>',
+  }));
+});
+
+/* ---------- payments ---------- */
+app.get('/subscribe', needUser, (req, res) => {
+  const key = PLANS[req.query.plan] ? req.query.plan : 'growth';
+  const plan = PLANS[key];
+  const ready = env.PAYPAL_CLIENT_ID && (plan.kind === 'once' || env[plan.planEnv]);
+  res.send(page('subscribe', {
+    planKey: key, planName: plan.name, price: plan.price, per: plan.kind === 'sub' ? 'شهريًا' : 'مرة واحدة',
+    clientId: esc(env.PAYPAL_CLIENT_ID || ''), planId: esc(plan.kind === 'sub' ? env[plan.planEnv] || '' : ''),
+    kind: plan.kind, show: ready ? '' : 'style="display:none"', notReady: ready ? 'style="display:none"' : '',
+  }));
+});
+async function paypalToken() {
+  const host = env.PAYPAL_ENV === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
+  const r = await fetch(host + '/v1/oauth2/token', { method: 'POST', body: 'grant_type=client_credentials',
+    headers: { Authorization: 'Basic ' + Buffer.from(env.PAYPAL_CLIENT_ID + ':' + env.PAYPAL_CLIENT_SECRET).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' } });
+  return { host, token: (await r.json()).access_token };
+}
+app.post('/api/paypal/order', needUser, async (req, res) => {
+  const { host, token } = await paypalToken();
+  const r = await fetch(host + '/v2/checkout/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ description: 'Mawthoq AI — Visibility Report', amount: { currency_code: 'USD', value: '99.00' } }] }) });
+  res.json(await r.json());
+});
+app.post('/api/paypal/capture', needUser, async (req, res) => {
+  const { host, token } = await paypalToken();
+  const r = await (await fetch(host + '/v2/checkout/orders/' + encodeURIComponent(req.body.orderID) + '/capture', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } })).json();
+  if (r.status !== 'COMPLETED') return res.status(400).json({ error: 'not completed' });
+  await q(`insert into subscriptions(user_id,plan,provider,provider_id,status) values($1,'report','paypal',$2,'paid')`, [req.user.id, r.id]);
+  notifyAdmin(`طلب جديد: تقرير الظهور 99$ من ${req.user.email}`);
+  res.json({ ok: true });
+});
+app.post('/api/paypal/subscribed', needUser, async (req, res) => {
+  const key = req.body.plan, plan = PLANS[key];
+  if (!plan || plan.kind !== 'sub') return res.status(400).json({ error: 'plan' });
+  const { host, token } = await paypalToken();
+  const s = await (await fetch(host + '/v1/billing/subscriptions/' + encodeURIComponent(req.body.subscriptionID), { headers: { Authorization: 'Bearer ' + token } })).json();
+  if (!['ACTIVE', 'APPROVED'].includes(s.status) || s.plan_id !== env[plan.planEnv]) return res.status(400).json({ error: 'not active' });
+  await q(`insert into subscriptions(user_id,plan,provider,provider_id,status) values($1,$2,'paypal',$3,'active')
+    on conflict (provider_id) do update set status='active'`, [req.user.id, key, s.id]);
+  notifyAdmin(`اشتراك جديد في موثوق AI: باقة ${plan.name} (${plan.price}$) من ${req.user.email}`);
+  res.json({ ok: true });
+});
+app.post('/webhooks/paypal', async (req, res) => {
+  res.sendStatus(200);
+  try {
+    const ev = req.body, id = ev.resource && ev.resource.id;
+    const map = { 'BILLING.SUBSCRIPTION.CANCELLED': 'cancelled', 'BILLING.SUBSCRIPTION.SUSPENDED': 'suspended', 'BILLING.SUBSCRIPTION.EXPIRED': 'expired', 'BILLING.SUBSCRIPTION.ACTIVATED': 'active' };
+    if (!id || !map[ev.event_type] || !env.PAYPAL_WEBHOOK_ID) return;
+    const { host, token } = await paypalToken();
+    const v = await (await fetch(host + '/v1/notifications/verify-webhook-signature', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ auth_algo: req.get('paypal-auth-algo'), cert_url: req.get('paypal-cert-url'), transmission_id: req.get('paypal-transmission-id'),
+        transmission_sig: req.get('paypal-transmission-sig'), transmission_time: req.get('paypal-transmission-time'), webhook_id: env.PAYPAL_WEBHOOK_ID, webhook_event: ev }) })).json();
+    if (v.verification_status !== 'SUCCESS') return;
+    await q('update subscriptions set status=$2 where provider_id=$1', [id, map[ev.event_type]]);
+  } catch (e) { console.error('webhook', e.message); }
+});
+function notifyAdmin(text) { if (env.ADMIN_EMAIL) sendMail(env.ADMIN_EMAIL, text, mailShell(`<p>${esc(text)}</p>`)).catch(() => {}); }
+
+/* ---------- content & SEO ---------- */
+app.get('/blog', async (req, res) => {
+  const posts = (await q(`select slug,title,excerpt,lang,published_at from posts where published_at<=now() order by published_at desc limit 50`)).rows;
+  res.send(page('simple', { title: 'المدونة — موثوق AI', body: `<h1 class="h1-sm">مدونة الظهور في إجابات الذكاء الاصطناعي</h1><div class="stack-sm">${
+    posts.map((p) => `<a class="card" style="padding:22px;display:block;color:inherit" href="/blog/${esc(p.slug)}"><h2 class="h2-sm">${esc(p.title)}</h2><p class="muted" style="margin:8px 0 0">${esc(p.excerpt || '')}</p></a>`).join('')
+    || '<p class="muted">أول المقالات قريبًا.</p>'}</div>` }));
+});
+app.get('/blog/:slug', async (req, res, next) => {
+  const p = (await q(`select * from posts where slug=$1 and published_at<=now()`, [req.params.slug])).rows[0];
+  if (!p) return next();
+  res.send(page('post', { title: p.title, description: p.excerpt || '', lang: p.lang, dir: p.lang === 'en' ? 'ltr' : 'rtl', body: p.html, date: p.published_at.toISOString().slice(0, 10) }));
+});
+for (const [route, file] of [['/terms', 'terms'], ['/privacy', 'privacy'], ['/refund', 'refund']]) {
+  app.get(route, (req, res) => res.send(page('legal', { title: { terms: 'الشروط والأحكام', privacy: 'سياسة الخصوصية', refund: 'سياسة الاسترداد' }[file], body: fs.readFileSync(path.join(__dirname, 'content', file + '.html'), 'utf8') })));
+}
+app.get('/robots.txt', (req, res) => res.type('text').send(`User-agent: *\nAllow: /\nDisallow: /r/\nDisallow: /app\nSitemap: ${BASE}/sitemap.xml\n`));
+app.get('/sitemap.xml', async (req, res) => {
+  const posts = (await q(`select slug,published_at from posts where published_at<=now()`)).rows;
+  const urls = ['/', '/en', '/blog', '/terms', '/privacy', '/refund'].map((u) => `<url><loc>${BASE}${u}</loc></url>`)
+    .concat(posts.map((p) => `<url><loc>${BASE}/blog/${p.slug}</loc><lastmod>${p.published_at.toISOString().slice(0, 10)}</lastmod></url>`));
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`);
+});
+app.get('/llms.txt', (req, res) => res.type('text').send(fs.readFileSync(path.join(__dirname, 'content', 'llms.txt'), 'utf8')));
+app.get('/healthz', async (req, res) => { try { await q('select 1'); res.send('ok'); } catch { res.status(500).send('db'); } });
+
+app.use((req, res) => res.status(404).send(page('simple', { title: 'الصفحة غير موجودة', body: '<div class="card center-col" style="padding:48px"><h1 class="h1-sm">الصفحة غير موجودة</h1><a class="btn" href="/">العودة للرئيسية</a></div>' })));
+app.use((err, req, res, next) => { console.error(err); res.status(500).send(page('simple', { title: 'خطأ', body: '<div class="notice">حدث خطأ مؤقت. حاول مرة أخرى بعد قليل.</div>' })); });
+
+/* retry failed/stuck audits every 10 minutes */
+setInterval(async () => {
+  try {
+    const r = await q(`select id from audits where (status='failed' and retries<3) or (status='running' and created_at<now()-interval '15 minutes' and retries<3) limit 3`);
+    for (const { id } of r.rows) { await q('update audits set status=$2,retries=retries+1 where id=$1', [id, 'running']); runAudit(id).catch(() => {}); }
+  } catch (e) { console.error('retry', e.message); }
+}, 600e3).unref();
+
+if (require.main === module) app.listen(PORT, () => console.log('mawthoqai on', PORT));
+module.exports = app;

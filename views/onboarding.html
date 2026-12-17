@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<link rel="icon" href="/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body class="bg-soft">
+<header class="topbar"><div class="wrap row-between"><a href="/" class="logo"><span class="mark">م</span><span>موثوق <span class="lat blue">AI</span></span></a><a href="/app" class="small">لوحتي</a></div></header>
+<main class="wrap" style="padding-top:48px;padding-bottom:80px;max-width:760px">
+<div class="row-gap" style="gap:8px;margin-bottom:12px"><div style="flex:1;height:6px;border-radius:3px;background:#2563eb"></div><div style="flex:1;height:6px;border-radius:3px;background:#2563eb"></div><div style="flex:1;height:6px;border-radius:3px;background:#e2e8f0"></div></div>
+<h1 class="h1-sm">لنبدأ خطة ظهورك</h1>
+<p class="lead" style="margin-bottom:28px">نبني مقالات الشهر الأول على هذه الإجابات، وتستطيع تعديلها من لوحتك متى شئت.</p>
+<form method="post" action="/onboarding" class="card stack" style="padding:28px">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">
+<div><label class="lbl">اسم العلامة</label><input class="field" name="brand" required value="{{brand}}"></div>
+<div><label class="lbl">رابط الموقع</label><input class="field lat" name="site" type="url" placeholder="https://" style="direction:ltr;text-align:right" value="{{site}}"></div>
+<div><label class="lbl">المجال</label><input class="field" name="niche" placeholder="مثال: عيادات أسنان" value="{{niche}}"></div>
+<div><label class="lbl">السوق المستهدف</label><input class="field" name="market" placeholder="مثال: السعودية · الرياض" value="{{market}}"></div>
+</div>
+<div><label class="lbl">أهم المنافسين <span class="muted" style="font-weight:400">(كل منافس في سطر)</span></label><textarea class="field" name="competitors" rows="3">{{competitors}}</textarea></div>
+<div><label class="lbl">الأسئلة التي تريد أن يكون اسمك إجابتها <span class="muted" style="font-weight:400">(حتى 10، كل سؤال في سطر)</span></label>
+<p class="muted small" style="margin:0 0 10px">اقترحنا أسئلة من نتيجة فحصك إن وُجدت، عدّل ما تريد.</p>
+<textarea class="field" name="questions" rows="8" required>{{questions}}</textarea></div>
+<div class="row-between"><a href="/app" class="muted">لاحقًا</a><button class="btn" type="submit">حفظ والمتابعة</button></div>
+</form>
+</main>
+<script src="/app.js" defer></script>
+</body>
+</html>

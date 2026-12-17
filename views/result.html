@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نتيجة فحص ظهور {{brand}} — موثوق AI</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body class="bg-soft">
+<header class="topbar"><div class="wrap row-between">
+<a href="/" class="logo"><span class="mark">م</span><span>موثوق <span class="lat blue">AI</span></span></a>
+<span class="muted small">{{headerNote}}</span>
+</div></header>
+
+<main class="wrap stack" style="padding-top:48px;padding-bottom:72px">
+{{{pendingBlock}}}
+<div class="flex-row">
+<div class="card" style="flex:2 1 520px;padding:32px">
+<p class="muted small" style="margin:0 0 8px">نتيجة الفحص المجاني · {{date}}</p>
+<h1 class="h1-sm">{{brand}} {{{headline}}}</h1>
+<p class="lead">سألنا {{{enginesText}}} {{qCount}} أسئلة يطرحها عملاء مجالك، ورصدنا العلامات التي تذكرها الإجابات.</p>
+</div>
+<div class="card center-col" style="flex:1 1 260px;padding:32px">
+<div class="ring" style="background:conic-gradient(#2563eb 0 {{score}}%, #e2e8f0 {{score}}% 100%)"><div><span class="lat">{{score}}%</span></div></div>
+<p style="margin:0;font-weight:800">نسبة ظهورك</p>
+<p class="muted small" style="margin:0">{{{topCompetitorLine}}}</p>
+</div>
+</div>
+
+<div class="card" style="padding:8px 0;overflow-x:auto">
+<div class="row-between" style="padding:20px 28px;border-bottom:1px solid #e2e8f0"><h2 class="h2-sm">الأسئلة التي فحصناها</h2></div>
+<table class="qtable"><thead><tr><th>السؤال</th>{{{engineHeads}}}</tr></thead><tbody>{{{rows}}}</tbody></table>
+</div>
+
+<div class="flex-row">
+<div class="card" style="flex:1 1 420px;padding:28px">
+<h2 class="h2-sm" style="margin-bottom:16px">من يُذكر في إجابات مجالك</h2>
+<div class="stack-sm">{{{competitors}}}</div>
+</div>
+<div class="card" style="flex:1 1 420px;padding:28px">
+<h2 class="h2-sm" style="margin-bottom:16px">لماذا يظهرون هم</h2>
+<p class="muted" style="margin:0;line-height:1.9">أدوات الذكاء الاصطناعي تبني ترشيحاتها على ما يُنشر عن العلامات في مواقع قوية. كل مقال موثوق يذكر علامتك في سياق أسئلة عملائك يرفع فرصة ظهورها.</p>
+</div>
+</div>
+
+<div class="cta-dark">
+<div><h2>ارفع ظهورك من الشهر الأول</h2>
+<p>باقة «نمو»: 10 مقالات ذكر شهريًا على أقوى المواقع المناسبة لمجالك. خصم الإطلاق 30% لأول 3 أشهر لأول 10 عملاء.</p></div>
+<div class="row-gap"><a href="/subscribe?plan=growth" class="btn">ابدأ باقة نمو</a><a href="/#pricing" class="btn-ghost">قارن الباقات</a></div>
+</div>
+<p class="muted small" style="margin:0">النتائج لقطة من إجابات أدوات الذكاء الاصطناعي وقت الفحص، وقد تختلف من سؤال لآخر ومن يوم لآخر.</p>
+</main>
+<script src="/app.js" defer></script>
+</body>
+</html>

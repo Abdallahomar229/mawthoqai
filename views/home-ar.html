@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+a{color:#2563eb;text-decoration:none}a:hover{color:#1d4ed8}
+input{font-family:inherit}
+.lat{font-family:Inter,sans-serif}
+</style>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div dir="rtl" style="font-family: Almarai, sans-serif; color: #020817; background: #ffffff; width: 100%;">
+
+<header style="border-bottom: 1px solid #e2e8f0; background: #ffffff;">
+<div style="max-width: 1200px; margin: 0 auto; padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; justify-content: space-between;">
+<a href="/" style="display: flex; align-items: center; gap: 10px; color: #020817;">
+<span style="width: 36px; height: 36px; border-radius: 10px; background: #2563eb; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px;">م</span>
+<span style="font-weight: 800; font-size: 20px;">موثوق <span class="lat" style="color: #2563eb;">AI</span></span>
+<span style="font-size: 12px; color: #5c6b80; background: #f1f5f9; padding: 4px 10px; border-radius: 999px;">من عائلة موثوق</span>
+</a>
+<nav style="display: flex; flex-wrap: wrap; gap: 28px; font-size: 15px;">
+<a href="#how" style="color: #1e293b;">كيف نعمل</a>
+<a href="#pricing" style="color: #1e293b;">الأسعار</a>
+<a href="#faq" style="color: #1e293b;">الأسئلة الشائعة</a>
+<a href="/blog" style="color: #1e293b;">المدونة</a>
+</nav>
+<div style="display: flex; align-items: center; gap: 12px;">
+<a href="/en" class="lat" style="color: #5c6b80; font-size: 14px;">EN</a>
+<a href="/login" style="color: #1e293b; font-size: 15px; padding: 10px 16px;">دخول</a>
+<a href="#audit" style="background: #2563eb; color: #ffffff; font-weight: 700; font-size: 15px; padding: 11px 20px; border-radius: 10px;">افحص ظهورك مجانًا</a>
+</div>
+</div>
+</header>
+
+<section id="audit" style="max-width: 1200px; margin: 0 auto; padding: 88px 24px 96px; display: flex; flex-wrap: wrap; gap: 56px; align-items: center;">
+<div style="flex: 1 1 480px; min-width: 0;">
+<p style="margin: 0 0 16px; color: #2563eb; font-weight: 700; font-size: 15px;">الظهور في إجابات الذكاء الاصطناعي بالعربية</p>
+<h1 style="margin: 0 0 20px; font-weight: 800; font-size: 52px; line-height: 1.35;">حين يسأل عملاؤك ChatGPT، هل يذكر اسمك؟</h1>
+<p style="margin: 0 0 32px; font-size: 19px; line-height: 1.9; color: #5c6b80;">نقيس ظهور علامتك في <bdi>ChatGPT</bdi> وفي <bdi>Gemini</bdi> وإجابات جوجل الذكية، ثم نرفعه بمقالات منشورة على مواقع عربية موثوقة تعتمد عليها هذه الإجابات.</p>
+<form id="audit-form" method="post" action="/api/audit" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; max-width: 520px;">
+<label for="brand" style="font-size: 14px; font-weight: 700;">اسم علامتك</label>
+<input id="brand" name="brand" required maxlength="80" type="text" placeholder="مثال: عيادات النخبة" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px;">
+<label for="site" style="font-size: 14px; font-weight: 700;">موقعك <span style="font-weight:400;color:#5c6b80">(اختياري)</span></label>
+<input id="site" name="site" type="url" placeholder="https://" class="lat" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px; text-align: right; direction: ltr;">
+<label for="email" style="font-size: 14px; font-weight: 700;">بريدك لاستلام التقرير</label>
+<input id="email" name="email" required type="email" placeholder="name@company.com" class="lat" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px; text-align: right;">
+<button type="submit" style="height: 52px; border: 0; border-radius: 10px; background: #2563eb; color: #ffffff; font-family: inherit; font-weight: 800; font-size: 17px; cursor: pointer;">افحص ظهوري مجانًا</button>
+<p id="audit-msg" style="margin: 0; font-size: 13px; color: #5c6b80;">تقرير خلال دقائق: ظهورك مقابل منافسيك، بلا بطاقة دفع.</p>
+</form>
+</div>
+<div style="flex: 1 1 420px; min-width: 0; background: #f5f7fa; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
+<div style="display: flex; justify-content: space-between; align-items: center;">
+<span style="font-weight: 800; font-size: 17px;">تقرير الظهور</span>
+<span style="font-size: 12px; color: #5c6b80; background: #ffffff; padding: 4px 10px; border-radius: 999px;">مثال توضيحي</span>
+</div>
+<div style="background: #ffffff; border-radius: 14px; padding: 16px 18px; border: 1px solid #e2e8f0;">
+<p style="margin: 0 0 6px; font-size: 13px; color: #5c6b80;">سؤال العميل</p>
+<p style="margin: 0; font-size: 16px; font-weight: 700;">ما أفضل عيادة أسنان في الرياض؟</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+<div style="background: #ffffff; border-radius: 12px; padding: 14px; border: 1px solid #e2e8f0;"><p class="lat" style="margin: 0 0 8px; font-size: 13px; font-weight: 700;">ChatGPT</p><p style="margin: 0; font-size: 14px; color: #dc2626; font-weight: 700;">لم تُذكر</p></div>
+<div style="background: #ffffff; border-radius: 12px; padding: 14px; border: 1px solid #e2e8f0;"><p class="lat" style="margin: 0 0 8px; font-size: 13px; font-weight: 700;">Gemini</p><p style="margin: 0; font-size: 14px; color: #059669; font-weight: 700;">ذُكرت</p></div>
+<div style="background: #ffffff; border-radius: 12px; padding: 14px; border: 1px solid #e2e8f0;"><p style="margin: 0 0 8px; font-size: 13px; font-weight: 700;">جوجل الذكي</p><p style="margin: 0; font-size: 14px; color: #dc2626; font-weight: 700;">لم تُذكر</p></div>
+</div>
+<div style="background: #ffffff; border-radius: 14px; padding: 16px 18px; border: 1px solid #e2e8f0;">
+<p style="margin: 0 0 10px; font-size: 13px; color: #5c6b80;">المنافسون الذين ظهروا بدلًا منك</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px;">
+<span style="font-size: 13px; background: #f1f5f9; padding: 6px 12px; border-radius: 8px;">[منافس 1]</span>
+<span style="font-size: 13px; background: #f1f5f9; padding: 6px 12px; border-radius: 8px;">[منافس 2]</span>
+<span style="font-size: 13px; background: #f1f5f9; padding: 6px 12px; border-radius: 8px;">[منافس 3]</span>
+</div>
+</div>
+</div>
+</section>
+
+<section style="background: #f5f7fa; padding: 88px 24px;">
+<div style="max-width: 1200px; margin: 0 auto;">
+<h2 style="margin: 0 0 12px; font-weight: 800; font-size: 36px; text-align: center;">عملاؤك لم يعودوا يبحثون فقط، صاروا يسألون</h2>
+<p style="margin: 0 auto 48px; max-width: 680px; text-align: center; font-size: 18px; line-height: 1.9; color: #5c6b80;">إجابات الذكاء الاصطناعي ترشّح أسماء قليلة، وتبنيها على ما يُكتب عن العلامات في المواقع الموثوقة.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px;">
+<div style="background: #ffffff; border-radius: 16px; padding: 28px; border: 1px solid #e2e8f0;"><h3 style="margin: 0 0 10px; font-weight: 800; font-size: 20px;">إجابة واحدة، لا عشر نتائج</h3><p style="margin: 0; font-size: 16px; line-height: 1.85; color: #5c6b80;">السائل يرى ترشيحًا مباشرًا؛ من لم يُذكر فيه خرج من المقارنة.</p></div>
+<div style="background: #ffffff; border-radius: 16px; padding: 28px; border: 1px solid #e2e8f0;"><h3 style="margin: 0 0 10px; font-weight: 800; font-size: 20px;">المصادر تصنع الترشيح</h3><p style="margin: 0; font-size: 16px; line-height: 1.85; color: #5c6b80;">كلما ذُكرت علامتك في مقالات عربية موثوقة، زادت فرصة ظهورها في الإجابة.</p></div>
+<div style="background: #ffffff; border-radius: 16px; padding: 28px; border: 1px solid #e2e8f0;"><h3 style="margin: 0 0 10px; font-weight: 800; font-size: 20px;">شبكة نشر جاهزة</h3><p style="margin: 0; font-size: 16px; line-height: 1.85; color: #5c6b80;">ننشر عبر شبكة موثوق بوست التي تضم أكثر من 21,000 موقع، منها مواقع إخبارية عربية وخليجية.</p></div>
+</div>
+</div>
+</section>
+
+<section id="how" style="max-width: 1200px; margin: 0 auto; padding: 96px 24px;">
+<h2 style="margin: 0 0 48px; font-weight: 800; font-size: 36px; text-align: center;">كيف نعمل</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px;">
+<div><span class="lat" style="display: inline-flex; width: 40px; height: 40px; border-radius: 10px; background: #eff4ff; color: #2563eb; font-weight: 700; align-items: center; justify-content: center;">1</span><h3 style="margin: 16px 0 8px; font-weight: 800; font-size: 19px;">نفحص ظهورك</h3><p style="margin: 0; font-size: 16px; line-height: 1.85; color: #5c6b80;">نسأل أدوات الذكاء أسئلة عملائك ونرصد من يُذكر.</p></div>
+<div><span class="lat" style="display: inline-flex; width: 40px; height: 40px; border-radius: 10px; background: #eff4ff; color: #2563eb; font-weight: 700; align-items: center; justify-content: center;">2</span><h3 style="margin: 16px 0 8px; font-weight: 800; font-size: 19px;">نحدد أسئلتك</h3><p style="margin: 0; font-size: 16px; line-height: 1.85; color: #5c6b80;">تختار 10 أسئلة تريد أن تكون إجابتها اسمك.</p></div>
+<div><span class="lat" style="display: inline-flex; width: 40px; height: 40px; border-radius: 10px; background: #eff4ff; color: #2563eb; font-weight: 700; align-items: center; justify-content: center;">3</span><h3 style="margin: 16px 0 8px; font-weight: 800; font-size: 19px;">ننشر مقالات الذكر</h3><p style="margin: 0; font-size: 16px; line-height: 1.85; color: #5c6b80;">مقالات أسبوعية مكتوبة باحتراف على مواقع قوية من شبكة موثوق بوست.</p></div>
+<div><span class="lat" style="display: inline-flex; width: 40px; height: 40px; border-radius: 10px; background: #eff4ff; color: #2563eb; font-weight: 700; align-items: center; justify-content: center;">4</span><h3 style="margin: 16px 0 8px; font-weight: 800; font-size: 19px;">نقيس كل شهر</h3><p style="margin: 0; font-size: 16px; line-height: 1.85; color: #5c6b80;">تقرير شهري في لوحتك: ما نُشر، وأين تظهر الآن.</p></div>
+</div>
+</section>
+
+<section id="pricing" style="background: #0d1030; color: #f1f5f9; padding: 96px 24px;">
+<div style="max-width: 1200px; margin: 0 auto;">
+<h2 style="margin: 0 0 12px; font-weight: 800; font-size: 36px; text-align: center; color: #ffffff;">الأسعار</h2>
+<p style="margin: 0 0 16px; text-align: center; font-size: 17px; color: #94a3b8;">ابدأ بالفحص المجاني. الدفع الشهري يتجدد تلقائيًا ويُلغى متى شئت، والسنوي بسعر 10 أشهر.</p>
+<p style="margin: 0 auto 44px; width: fit-content; background: #4d7bff; color: #0d1030; font-weight: 800; font-size: 15px; padding: 8px 16px; border-radius: 999px;">عرض الإطلاق: خصم 30% لأول 3 أشهر لأول 10 عملاء</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; align-items: stretch;">
+<div style="background: #111540; border: 1px solid #1e2a5e; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
+<h3 style="margin: 0; font-weight: 800; font-size: 20px; color: #ffffff;">تقرير الظهور</h3>
+<p style="margin: 0;"><span class="lat" style="font-size: 40px; font-weight: 700; color: #ffffff;">$99</span><span style="color: #94a3b8; font-size: 15px;"> مرة واحدة</span></p>
+<p style="margin: 0; font-size: 15px; line-height: 1.9; color: #cbd5e1;">تقرير مفصل لظهورك ومنافسيك وخطة عملية للبدء.</p>
+<a href="/subscribe?plan=report" style="margin-top: auto; text-align: center; border: 1px solid #4d7bff; color: #ffffff; padding: 12px; border-radius: 10px; font-weight: 700;">اطلب التقرير</a>
+</div>
+<div style="background: #111540; border: 1px solid #1e2a5e; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
+<h3 style="margin: 0; font-weight: 800; font-size: 20px; color: #ffffff;">انطلاقة</h3>
+<p style="margin: 0;"><span class="lat" style="font-size: 40px; font-weight: 700; color: #ffffff;">$299</span><span style="color: #94a3b8; font-size: 15px;"> شهريًا</span></p>
+<p style="margin: 0; font-size: 15px; line-height: 1.9; color: #cbd5e1;">4 مقالات ذكر شهريًا على مواقع قوية<br>تقرير ظهور شهري<br>لوحة متابعة</p>
+<a href="/subscribe?plan=starter" style="margin-top: auto; text-align: center; border: 1px solid #4d7bff; color: #ffffff; padding: 12px; border-radius: 10px; font-weight: 700;">اشترك</a>
+</div>
+<div style="background: #ffffff; color: #020817; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
+<div style="display: flex; justify-content: space-between; align-items: center;"><h3 style="margin: 0; font-weight: 800; font-size: 20px;">نمو</h3><span style="font-size: 12px; font-weight: 700; color: #2563eb; background: #eff4ff; padding: 4px 10px; border-radius: 999px;">الأكثر طلبًا</span></div>
+<p style="margin: 0;"><span class="lat" style="font-size: 40px; font-weight: 700;">$599</span><span style="color: #5c6b80; font-size: 15px;"> شهريًا</span></p>
+<p style="margin: 0; font-size: 15px; line-height: 1.9; color: #334155;">10 مقالات ذكر شهريًا<br>تحسين صفحات موقعك للإجابات<br>تقرير شهري ولوحة متابعة</p>
+<a href="/subscribe?plan=growth" style="margin-top: auto; text-align: center; background: #2563eb; color: #ffffff; padding: 12px; border-radius: 10px; font-weight: 800;">اشترك</a>
+</div>
+<div style="background: #111540; border: 1px solid #1e2a5e; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
+<h3 style="margin: 0; font-weight: 800; font-size: 20px; color: #ffffff;">ريادة</h3>
+<p style="margin: 0;"><span class="lat" style="font-size: 40px; font-weight: 700; color: #ffffff;">$999</span><span style="color: #94a3b8; font-size: 15px;"> شهريًا</span></p>
+<p style="margin: 0; font-size: 15px; line-height: 1.9; color: #cbd5e1;">20 مقال ذكر شهريًا<br>نشر في صحف خليجية كبرى<br>تقرير أسبوعي</p>
+<a href="/subscribe?plan=lead" style="margin-top: auto; text-align: center; border: 1px solid #4d7bff; color: #ffffff; padding: 12px; border-radius: 10px; font-weight: 700;">اشترك</a>
+</div>
+</div>
+<p style="margin: 36px 0 0; text-align: center; font-size: 15px; color: #94a3b8;">وكالة تسويق؟ خصم 10% من 3 عملاء فأكثر، وتقارير بلا اسمنا. <a href="mailto:ai@mawthoqpost.com" style="color: #4d7bff;">تواصل معنا</a></p>
+</div>
+</section>
+
+<section id="faq" style="max-width: 860px; margin: 0 auto; padding: 96px 24px;">
+<h2 style="margin: 0 0 32px; font-weight: 800; font-size: 36px; text-align: center;">الأسئلة الشائعة</h2>
+<div style="display: flex; flex-direction: column; gap: 12px;">
+<div style="border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 24px;"><h3 style="margin: 0 0 8px; font-weight: 800; font-size: 17px;">هل تضمنون أن يذكرني ChatGPT؟</h3><p style="margin: 0; font-size: 16px; line-height: 1.85; color: #5c6b80;">لا أحد يملك ضمان ذلك. نضمن نشر المقالات المتفق عليها كاملة، ونقيس أثرها كل شهر بشفافية.</p></div>
+<div style="border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 24px;"><h3 style="margin: 0 0 8px; font-weight: 800; font-size: 17px;">أين تُنشر المقالات؟</h3><p style="margin: 0; font-size: 16px; line-height: 1.85; color: #5c6b80;">على أقوى المواقع المناسبة لمجالك من شبكة موثوق بوست، ومواقعنا الخاصة حين تناسب مجالك.</p></div>
+<div style="border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 24px;"><h3 style="margin: 0 0 8px; font-weight: 800; font-size: 17px;">متى أرى النتائج؟</h3><p style="margin: 0; font-size: 16px; line-height: 1.85; color: #5c6b80;">ننشر أسبوعيًا من الشهر الأول، ويتابع تقريرك الشهري أي تغير في ظهورك.</p></div>
+<div style="border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 24px;"><h3 style="margin: 0 0 8px; font-weight: 800; font-size: 17px;">كيف أدفع؟</h3><p style="margin: 0; font-size: 16px; line-height: 1.85; color: #5c6b80;">باشتراك <bdi>PayPal</bdi> يتجدد تلقائيًا، أو بعملة <bdi>USDT</bdi>، أو فودافون كاش وإنستاباي من مصر.</p></div>
+<div style="border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px 24px;"><h3 style="margin: 0 0 8px; font-weight: 800; font-size: 17px;">هل أستطيع الإلغاء؟</h3><p style="margin: 0; font-size: 16px; line-height: 1.85; color: #5c6b80;">نعم، في أي وقت من لوحتك، ويتوقف التجديد من الشهر التالي.</p></div>
+</div>
+</section>
+
+<section style="background: #2563eb; padding: 80px 24px; text-align: center;">
+<h2 style="margin: 0 0 16px; font-weight: 800; font-size: 36px; color: #ffffff;">اعرف أين تقف الآن</h2>
+<p style="margin: 0 0 28px; font-size: 18px; color: #dbe6ff;">فحص مجاني لظهور علامتك في إجابات الذكاء الاصطناعي.</p>
+<a href="#audit" style="display: inline-block; background: #ffffff; color: #2563eb; font-weight: 800; font-size: 17px; padding: 14px 28px; border-radius: 10px;">افحص ظهورك مجانًا</a>
+</section>
+
+<footer style="background: #0d1030; color: #94a3b8; padding: 40px 24px;">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; align-items: center; font-size: 14px;">
+<span>موثوق <span class="lat">AI</span> — من عائلة موثوق بوست</span>
+<div style="display: flex; flex-wrap: wrap; gap: 20px;"><a href="/terms" style="color: #cbd5e1;">الشروط</a><a href="/privacy" style="color: #cbd5e1;">الخصوصية</a><a href="/refund" style="color: #cbd5e1;">الاسترداد</a><a href="mailto:ai@mawthoqpost.com" style="color: #cbd5e1;">تواصل معنا</a></div>
+</div>
+</footer>
+
+</div>
+<script src="/app.js" defer></script>
+</body>
+</html>

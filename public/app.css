@@ -1,0 +1,52 @@
+*{box-sizing:border-box}
+body{margin:0;font-family:Almarai,sans-serif;color:#020817;background:#fff}
+html[lang=en] body{font-family:Inter,sans-serif}
+.bg-soft{background:#f5f7fa}
+a{color:#2563eb;text-decoration:none}
+.lat{font-family:Inter,sans-serif}
+.blue{color:#2563eb}.muted{color:#5c6b80}.small{font-size:14px}
+.wrap{max-width:1120px;margin:0 auto;padding-left:24px;padding-right:24px}
+.topbar{background:#fff;border-bottom:1px solid #e2e8f0}
+.topbar .wrap{padding-top:16px;padding-bottom:16px}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.row-gap{display:flex;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;color:#020817;font-weight:800;font-size:20px}
+.mark{width:36px;height:36px;border-radius:10px;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+.stack{display:flex;flex-direction:column;gap:24px}.stack-sm{display:flex;flex-direction:column;gap:12px}
+.flex-row{display:flex;flex-wrap:wrap;gap:24px;align-items:stretch}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px}
+.center-col{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.h1-sm{margin:0 0 12px;font-weight:800;font-size:32px;line-height:1.4}
+.h2-sm{margin:0;font-weight:800;font-size:20px}
+.lead{margin:0;font-size:17px;line-height:1.9;color:#5c6b80}
+.ring{width:148px;height:148px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.ring>div{width:116px;height:116px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700}
+.qtable{width:100%;border-collapse:collapse;font-size:15px;min-width:560px}
+.qtable th{text-align:start;font-size:13px;color:#5c6b80;padding:14px 28px 10px;font-weight:700}
+.qtable td{padding:14px 28px;border-top:1px solid #f1f5f9;vertical-align:middle}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;white-space:nowrap}
+.yes{color:#047857;background:#ecfdf5}.no{color:#b91c1c;background:#fef2f2}.wait{color:#2563eb;background:#eff4ff}.off{color:#5c6b80;background:#f1f5f9}
+.cta-dark{background:#0d1030;border-radius:20px;padding:36px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
+.cta-dark h2{margin:0 0 8px;font-weight:800;font-size:26px;color:#fff}.cta-dark p{margin:0;font-size:16px;color:#94a3b8;line-height:1.8}
+.btn{display:inline-block;background:#2563eb;color:#fff;font-weight:800;padding:14px 26px;border-radius:10px;border:0;font-family:inherit;font-size:16px;cursor:pointer}
+.btn:hover{background:#1d4ed8;color:#fff}
+.btn-ghost{display:inline-block;border:1px solid #4d7bff;color:#fff;font-weight:700;padding:14px 22px;border-radius:10px}
+.field{width:100%;height:48px;border:1px solid #e2e8f0;border-radius:10px;padding:0 14px;font-size:16px;font-family:inherit;background:#fff}
+textarea.field{height:auto;padding:12px 14px;line-height:1.8}
+label.lbl{display:block;font-size:14px;font-weight:700;margin:0 0 8px}
+.notice{background:#eff4ff;color:#1e3a8a;border-radius:14px;padding:16px 20px;font-size:15px;line-height:1.8}
+.prose{max-width:760px;margin:0 auto;padding:56px 24px 80px;line-height:2;font-size:17px}
+.prose h1{font-size:34px;line-height:1.4}.prose h2{font-size:22px;margin-top:36px}
+.spinner{width:18px;height:18px;border:3px solid #c7d7fe;border-top-color:#2563eb;border-radius:50%;display:inline-block;animation:spin 1s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+button[disabled]{opacity:.7;cursor:wait}
+@media (max-width:760px){
+  h1{font-size:34px!important;line-height:1.4!important}
+  h2{font-size:26px!important}
+  header nav{display:none!important}
+  section{padding-top:56px!important;padding-bottom:56px!important}
+  .qtable th,.qtable td{padding-left:16px;padding-right:16px}
+  .dash-aside{display:none!important}
+  .dash-main{padding:20px!important}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
