@@ -333,6 +333,41 @@ app.post('/webhooks/paypal', async (req, res) => {
 });
 function notifyAdmin(text) { if (env.ADMIN_EMAIL) sendMail(env.ADMIN_EMAIL, text, mailShell(`<p>${esc(text)}</p>`)).catch(() => {}); }
 
+
+/* ---------- admin settings (keys are pasted here by the owner, never in code) ---------- */
+const SETTING_KEYS = [
+  ['GEMINI_API_KEY', 'مفتاح Gemini (من Google AI Studio)'],
+  ['RESEND_API_KEY', 'مفتاح Resend (لإرسال البريد من ai@mawthoqpost.com)'],
+  ['PAYPAL_CLIENT_ID', 'PayPal Client ID'], ['PAYPAL_CLIENT_SECRET', 'PayPal Secret'],
+  ['PAYPAL_PLAN_STARTER', 'PayPal Plan ID — انطلاقة 299$'], ['PAYPAL_PLAN_GROWTH', 'PayPal Plan ID — نمو 599$'], ['PAYPAL_PLAN_LEAD', 'PayPal Plan ID — ريادة 999$'],
+  ['PAYPAL_WEBHOOK_ID', 'PayPal Webhook ID'],
+  ['GOOGLE_CLIENT_ID', 'Google OAuth Client ID'], ['GOOGLE_CLIENT_SECRET', 'Google OAuth Secret'],
+  ['OPENROUTER_API_KEY', 'OpenRouter (اختياري)'], ['OPENROUTER_MODEL', 'نموذج OpenRouter (اختياري)'],
+];
+async function loadSettings() {
+  try { (await q('select key,value from settings')).rows.forEach((r) => { process.env[r.key] = r.value; }); }
+  catch (e) { console.error('settings', e.message); }
+}
+const isAdmin = (req) => req.user && env.ADMIN_EMAIL && req.user.email === env.ADMIN_EMAIL.toLowerCase();
+app.get('/admin', needUser, async (req, res, next) => {
+  if (!isAdmin(req)) return next();
+  const [a, l, s] = await Promise.all([q('select count(*)::int n from audits'), q('select count(*)::int n from leads'), q(`select count(*)::int n from subscriptions where status in ('active','paid')`)]);
+  const rows = SETTING_KEYS.map(([k, label]) => `<div><label class="lbl">${esc(label)} ${env[k] ? '<span class="pill yes">محفوظ</span>' : '<span class="pill no">غير مضاف</span>'}</label>
+    <input class="field lat" name="${k}" autocomplete="off" placeholder="${env[k] ? 'اتركه فارغًا للإبقاء على القيمة الحالية' : 'الصق القيمة هنا'}" style="direction:ltr"></div>`).join('');
+  res.send(page('simple', { title: 'إعدادات موثوق AI', body: `<h1 class="h1-sm">إعدادات الموقع</h1>
+    <p class="muted">فحوص: <span class="lat">${a.rows[0].n}</span> · عملاء محتملون: <span class="lat">${l.rows[0].n}</span> · مدفوعات: <span class="lat">${s.rows[0].n}</span></p>
+    <form method="post" action="/admin" class="card stack" style="padding:28px">${rows}<button class="btn" type="submit">حفظ</button></form>` }));
+});
+app.post('/admin', needUser, async (req, res, next) => {
+  if (!isAdmin(req)) return next();
+  for (const [k] of SETTING_KEYS) {
+    const v = String(req.body[k] || '').trim();
+    if (v) await q('insert into settings(key,value) values($1,$2) on conflict (key) do update set value=$2,updated_at=now()', [k, v.slice(0, 500)]);
+  }
+  await loadSettings();
+  res.redirect('/admin');
+});
+
 /* ---------- content & SEO ---------- */
 app.get('/blog', async (req, res) => {
   const posts = (await q(`select slug,title,excerpt,lang,published_at from posts where published_at<=now() order by published_at desc limit 50`)).rows;
@@ -369,5 +404,5 @@ setInterval(async () => {
   } catch (e) { console.error('retry', e.message); }
 }, 600e3).unref();
 
-if (require.main === module) app.listen(PORT, () => console.log('mawthoqai on', PORT));
+if (require.main === module) loadSettings().then(() => app.listen(PORT, () => console.log('mawthoqai on', PORT)));
 module.exports = app;

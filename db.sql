@@ -13,3 +13,4 @@ create table if not exists articles(id bigserial primary key, user_id bigint ref
   site text, status text default 'scheduled', published_at timestamptz, created_at timestamptz default now());
 create table if not exists posts(slug text primary key, title text not null, excerpt text, html text not null, lang text default 'ar', published_at timestamptz);
 create table if not exists reports(id bigserial primary key, user_id bigint references users(id) on delete cascade, month date, score int, data jsonb, created_at timestamptz default now());
+create table if not exists settings(key text primary key, value text not null, updated_at timestamptz default now());
