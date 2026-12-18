@@ -402,7 +402,7 @@ app.get('/app', needUser, async (req, res) => {
     renew: active ? T('اشتراك نشط', 'Active') : `<a href="${T('/#pricing', '/en#pricing')}">${T('اختر باقة', 'Choose a plan')}</a>`,
     score: r ? r.score + '%' : '—', published, target: plan && plan.articles ? plan.articles : '—',
     qHits: r ? r.questions.filter((x) => Object.values(x.hits).some((v) => v === true)).length : '—', qTotal: r ? r.questions.length : '—',
-    articles: arts.rows.map((a) => `<div class="row-between" style="font-size:15px"><span>${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>` : esc(a.title)}</span><span class="pill ${(st[a.status] || st.scheduled)[1]}">${(st[a.status] || st.scheduled)[0]}</span></div>`).join('')
+    articles: arts.rows.map((a) => `<div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;font-size:15px;line-height:1.6"><span style="flex:1;min-width:0">${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>` : esc(a.title)}</span><span class="pill ${(st[a.status] || st.scheduled)[1]}" style="flex:none">${(st[a.status] || st.scheduled)[0]}</span></div>`).join('')
       || `<p class="muted" style="margin:0">${T('ستظهر هنا مقالات الذكر فور جدولتها.', 'Your mention articles appear here once scheduled.')}</p>`,
     questions: (prof.questions || []).map((x, i) => `<div class="row-between" style="font-size:15px;padding:10px 0;border-top:1px solid #f1f5f9"><span><span class="lat muted">${i + 1}.</span> ${esc(x)}</span></div>`).join('')
       || `<p class="muted">${T('لم تحدد أسئلتك بعد.', 'You have not set your questions yet.')} <a href="/onboarding">${T('حددها الآن', 'Set them now')}</a></p>`,
