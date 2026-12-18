@@ -113,14 +113,41 @@ const mailShellEn = (body) => `<div dir="ltr" style="font-family:Arial,sans-seri
 <p style="color:#5c6b80;font-size:13px;margin-top:28px">The Mawthoq AI team — part of the Mawthoq Post family</p></div>`;
 /* ---------- pages ---------- */
 const page = (name, vars) => render(name, vars);
-app.get('/', (req, res) => res.send(page('home-ar', {
-  title: 'موثوق AI — اظهر في إجابات ChatGPT وGemini بالعربية',
-  description: 'نقيس ظهور علامتك في إجابات الذكاء الاصطناعي ونرفعه بمقالات على مواقع عربية قوية. ابدأ بفحص مجاني.',
-})));
-app.get('/en', (req, res) => res.send(page('home-en', {
-  title: 'Mawthoq AI — Get named in Arabic AI answers',
-  description: 'We measure your brand visibility in ChatGPT, Gemini and Google AI answers across the Arab world, and raise it with articles on strong Arabic sites.',
-})));
+/* ---------- SEO head: canonical, hreflang, Open Graph, JSON-LD ---------- */
+const attr = (v) => esc(v);
+function seoHead({ path: p, title, description, lang, alt, type = 'website', ld = [] }) {
+  const url = BASE + p;
+  return [
+    `<link rel="canonical" href="${attr(url)}">`,
+    ...(alt ? [`<link rel="alternate" hreflang="ar" href="${BASE}/">`, `<link rel="alternate" hreflang="en" href="${BASE}/en">`, `<link rel="alternate" hreflang="x-default" href="${BASE}/">`] : []),
+    `<meta property="og:type" content="${type}">`, `<meta property="og:site_name" content="موثوق AI">`,
+    `<meta property="og:url" content="${attr(url)}">`, `<meta property="og:title" content="${attr(title)}">`,
+    `<meta property="og:description" content="${attr(description)}">`, `<meta property="og:image" content="${BASE}/og.png">`,
+    `<meta property="og:locale" content="${lang === 'en' ? 'en_US' : 'ar_AR'}">`, `<meta name="twitter:card" content="summary_large_image">`,
+    ...ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`),
+  ].join('\n');
+}
+const ORG = { '@context': 'https://schema.org', '@type': 'Organization', name: 'Mawthoq AI', alternateName: 'موثوق AI', url: BASE,
+  logo: BASE + '/icon-512.png', parentOrganization: { '@type': 'Organization', name: 'Mawthoq Post', url: 'https://mawthoqpost.com' },
+  contactPoint: { '@type': 'ContactPoint', email: 'ai@mawthoqpost.com', contactType: 'sales', availableLanguage: ['ar', 'en'] } };
+function faqLd(view) {
+  const html = fs.readFileSync(path.join(__dirname, 'views', view + '.html'), 'utf8');
+  const re = /font-size: 17px;">([\s\S]*?)<\/h3><p[^>]*>([\s\S]*?)<\/p>/g; const items = []; let m;
+  const txt = (x) => x.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  while ((m = re.exec(html))) items.push({ '@type': 'Question', name: txt(m[1]), acceptedAnswer: { '@type': 'Answer', text: txt(m[2]) } });
+  return items.length ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items } : null;
+}
+const offers = (cur) => Object.values(PLANS).map((p) => ({ '@type': 'Offer', name: p.name, price: p.price, priceCurrency: cur }));
+const homeSeo = {};
+for (const [view, p, lang, title, description] of [
+  ['home-ar', '/', 'ar', 'موثوق AI — اظهر في إجابات ChatGPT وGemini بالعربية', 'نقيس ظهور علامتك في إجابات الذكاء الاصطناعي ونرفعه بمقالات على مواقع عربية قوية. ابدأ بفحص مجاني.'],
+  ['home-en', '/en', 'en', 'Mawthoq AI — Get named in Arabic AI answers', 'We measure your brand visibility in ChatGPT, Gemini and Google AI answers across the Arab world, and raise it with articles on strong Arabic sites.']]) {
+  const service = { '@context': 'https://schema.org', '@type': 'Service', name: lang === 'en' ? 'AI answer visibility (GEO/AEO) for Arabic brands' : 'رفع ظهور العلامات في إجابات الذكاء الاصطناعي بالعربية',
+    provider: { '@type': 'Organization', name: 'Mawthoq AI', url: BASE }, areaServed: ['SA', 'AE', 'KW', 'QA', 'BH', 'OM', 'EG'], offers: offers('USD') };
+  homeSeo[view] = { title, description, seo: seoHead({ path: p, title, description, lang, alt: true, ld: [ORG, service, faqLd(view)].filter(Boolean) }) };
+}
+app.get('/', (req, res) => res.send(page('home-ar', homeSeo['home-ar'])));
+app.get('/en', (req, res) => res.send(page('home-en', homeSeo['home-en'])));
 
 /* ---------- audit ---------- */
 app.post('/api/audit', async (req, res) => {
@@ -546,7 +573,11 @@ app.get('/blog', async (req, res) => {
 app.get('/blog/:slug', async (req, res, next) => {
   const p = (await q(`select * from posts where slug=$1 and published_at<=now()`, [req.params.slug])).rows[0];
   if (!p) return next();
-  res.send(page('post', { title: p.title, description: p.excerpt || '', lang: p.lang, dir: p.lang === 'en' ? 'ltr' : 'rtl', body: p.html, date: p.published_at.toISOString().slice(0, 10) }));
+  const art = { '@context': 'https://schema.org', '@type': 'Article', headline: p.title, description: p.excerpt || '', inLanguage: p.lang,
+    datePublished: p.published_at.toISOString(), mainEntityOfPage: BASE + '/blog/' + p.slug, image: BASE + '/og.png',
+    author: { '@type': 'Organization', name: 'فريق موثوق AI' }, publisher: { '@type': 'Organization', name: 'Mawthoq AI', logo: { '@type': 'ImageObject', url: BASE + '/icon-512.png' } } };
+  res.send(page('post', { title: p.title, description: p.excerpt || '', lang: p.lang, dir: p.lang === 'en' ? 'ltr' : 'rtl', body: p.html, date: p.published_at.toISOString().slice(0, 10),
+    seo: seoHead({ path: '/blog/' + p.slug, title: p.title, description: p.excerpt || '', lang: p.lang, type: 'article', ld: [art] }) }));
 });
 for (const [route, file] of [['/terms', 'terms'], ['/privacy', 'privacy'], ['/refund', 'refund']]) {
   app.get(route, (req, res) => res.send(page('legal', { title: { terms: 'الشروط والأحكام', privacy: 'سياسة الخصوصية', refund: 'سياسة الاسترداد' }[file], body: fs.readFileSync(path.join(__dirname, 'content', file + '.html'), 'utf8') })));
