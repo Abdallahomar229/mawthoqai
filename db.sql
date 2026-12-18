@@ -16,3 +16,4 @@ create table if not exists reports(id bigserial primary key, user_id bigint refe
 create table if not exists settings(key text primary key, value text not null, updated_at timestamptz default now());
 alter table audits add column if not exists followup int default 0;
 alter table leads add column if not exists unsub boolean default false;
+alter table audits add column if not exists niche text;

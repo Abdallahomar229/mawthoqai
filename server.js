@@ -155,6 +155,7 @@ app.post('/api/audit', async (req, res) => {
   const brand = String(req.body.brand || '').trim().slice(0, 80);
   const email = String(req.body.email || '').trim().toLowerCase().slice(0, 160);
   let site = String(req.body.site || '').trim().slice(0, 200);
+  const niche = String(req.body.niche || '').trim().slice(0, 80);
   if (brand.length < 2) return res.status(400).json({ error: en ? 'Enter your brand name.' : 'اكتب اسم علامتك.' });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return res.status(400).json({ error: en ? 'Enter a valid email.' : 'اكتب بريدًا صحيحًا.' });
   if (site && !/^https?:\/\//i.test(site)) site = 'https://' + site;
@@ -162,8 +163,8 @@ app.post('/api/audit', async (req, res) => {
     return res.status(429).json({ error: en ? 'Too many checks. Try again later.' : 'وصلت للحد المسموح من الفحوص، حاول لاحقًا.' });
   try {
     const id = crypto.randomBytes(9).toString('base64url');
-    await q('insert into audits(id,brand,email,site,lang,status,ip) values($1,$2,$3,$4,$5,$6,$7)',
-      [id, brand, email, site || null, en ? 'en' : 'ar', 'running', req.ip]);
+    await q('insert into audits(id,brand,email,site,lang,status,ip,niche) values($1,$2,$3,$4,$5,$6,$7,$8)',
+      [id, brand, email, site || null, en ? 'en' : 'ar', 'running', req.ip, niche || null]);
     const src = String(req.body.src || '').replace(/[^\w.-]/g, '').slice(0, 60);
     await q(`insert into leads(email,source) values($1,$2) on conflict (email) do nothing`, [email, 'audit' + (src ? ':' + src : '')]);
     res.json({ url: '/r/' + id });
@@ -176,7 +177,7 @@ app.post('/api/audit', async (req, res) => {
 async function runAudit(id) {
   const a = (await q('select * from audits where id=$1', [id])).rows[0];
   try {
-    const result = await audit.run({ brand: a.brand, site: a.site, env });
+    const result = await audit.run({ brand: a.brand, site: a.site, niche: a.niche, env });
     await q('update audits set status=$2,result=$3,score=$4,finished_at=now() where id=$1',
       [id, 'done', result, result.score]);
     const btn = (t) => `<p><a href="${BASE}/r/${id}" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">${t}</a></p>`;
@@ -227,7 +228,11 @@ app.get('/r/:id', async (req, res, next) => {
       const msg = T(`فحصت ظهور ${a.brand} في إجابات ChatGPT وGemini: ${r.score}%. افحص علامتك مجانًا: ${BASE}`, `I checked ${a.brand} in ChatGPT and Gemini answers: ${r.score}%. Check yours free: ${BASE}/en`);
       const btn = 'display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:10px;font-size:14px;font-weight:700;border:1px solid #c7d7fe;background:#fff;color:#1d4ed8';
       const comp = top ? `<a style="${btn}" href="${en ? '/en' : '/'}?brand=${encodeURIComponent(top.name)}#audit-form">${T('افحص', 'Check')} ${esc(top.name)}</a>` : '';
-      return `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px">${comp}<a style="${btn}" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">${T('شارك عبر واتساب', 'Share on WhatsApp')}</a></div>`;
+      const refine = `<details style="margin-top:14px;font-size:14px;text-align:start"><summary style="cursor:pointer;color:#5c6b80">${T('الأسئلة لا تخص مجالك؟ صحّحه وأعد الفحص', 'Questions off-topic? Set your industry and re-check')}</summary>
+        <form class="refine" data-brand="${esc(a.brand)}" data-email="${esc(a.email)}" data-site="${esc(a.site || '')}" data-lang="${en ? 'en' : 'ar'}" style="display:flex;gap:8px;margin-top:10px">
+        <input name="niche" required maxlength="80" class="field" style="flex:1;height:42px" placeholder="${T('مثال: عيادات أسنان في الرياض', 'e.g. dental clinics in Riyadh')}">
+        <button class="btn" type="submit" style="padding:9px 14px;font-size:14px">${T('أعد الفحص', 'Re-check')}</button></form><p class="refine-msg muted small" style="margin:6px 0 0"></p></details>`;
+      return refine + `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px">${comp}<a style="${btn}" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">${T('شارك عبر واتساب', 'Share on WhatsApp')}</a></div>`;
     })(),
   }));
 });
