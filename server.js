@@ -28,6 +28,12 @@ const PLANS = {
 };
 
 const app = express();
+// Any async route error goes to the error handler instead of hanging the request.
+for (const m of ['get', 'post']) {
+  const orig = app[m].bind(app);
+  app[m] = (...args) => args.length < 2 ? orig(...args)
+    : orig(...args.map((h) => typeof h === 'function' ? (req, res, next) => Promise.resolve(h(req, res, next)).catch(next) : h));
+}
 app.set('trust proxy', true);
 app.disable('x-powered-by');
 app.use(express.json({ limit: '50kb' }));
@@ -102,6 +108,9 @@ const mailShell = (body) => `<div dir="rtl" style="font-family:Tahoma,Arial,sans
 <p style="font-weight:bold;font-size:18px;color:#2563eb">موثوق AI</p>${body}
 <p style="color:#5c6b80;font-size:13px;margin-top:28px">فريق موثوق AI — من عائلة موثوق بوست</p></div>`;
 
+const mailShellEn = (body) => `<div dir="ltr" style="font-family:Arial,sans-serif;line-height:1.7;color:#020817;max-width:560px;margin:auto">
+<p style="font-weight:bold;font-size:18px;color:#2563eb">Mawthoq AI</p>${body}
+<p style="color:#5c6b80;font-size:13px;margin-top:28px">The Mawthoq AI team — part of the Mawthoq Post family</p></div>`;
 /* ---------- pages ---------- */
 const page = (name, vars) => render(name, vars);
 app.get('/', (req, res) => res.send(page('home-ar', {
@@ -142,9 +151,12 @@ async function runAudit(id) {
     const result = await audit.run({ brand: a.brand, site: a.site, env });
     await q('update audits set status=$2,result=$3,score=$4,finished_at=now() where id=$1',
       [id, 'done', result, result.score]);
-    await sendMail(a.email, `نتيجة فحص ظهور ${a.brand} في إجابات الذكاء الاصطناعي`, mailShell(
-      `<p>أهلًا،</p><p>انتهى فحص ظهور <b>${esc(a.brand)}</b>: تظهر علامتك في <b>${result.score}%</b> من الإجابات التي فحصناها.</p>
-       <p><a href="${BASE}/r/${id}" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">اعرض التقرير كاملًا</a></p>
+    const btn = (t) => `<p><a href="${BASE}/r/${id}" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">${t}</a></p>`;
+    if (a.lang === 'en') await sendMail(a.email, `${a.brand}: your AI visibility result`, mailShellEn(
+      `<p>Hi,</p><p>Your check for <b>${esc(a.brand)}</b> is done: you appear in <b>${result.score}%</b> of the AI answers we checked.</p>${btn('View the full report')}
+       <p>Launch offer: 30% off the first 3 months for the first 10 clients.</p>`));
+    else await sendMail(a.email, `نتيجة فحص ظهور ${a.brand} في إجابات الذكاء الاصطناعي`, mailShell(
+      `<p>أهلًا،</p><p>انتهى فحص ظهور <b>${esc(a.brand)}</b>: تظهر علامتك في <b>${result.score}%</b> من الإجابات التي فحصناها.</p>${btn('اعرض التقرير كاملًا')}
        <p>عرض الإطلاق: خصم 30% لأول 3 أشهر لأول 10 عملاء.</p>`));
   } catch (e) {
     await q('update audits set status=$2,error=$3,finished_at=now() where id=$1', [id, 'failed', String(e.message || e).slice(0, 500)]);
@@ -155,29 +167,32 @@ async function runAudit(id) {
 app.get('/r/:id', async (req, res, next) => {
   const a = (await q('select * from audits where id=$1', [req.params.id])).rows[0];
   if (!a) return next();
-  const date = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { dateStyle: 'long', timeZone: 'Africa/Cairo' }).format(a.created_at);
+  const en = a.lang === 'en';
+  const T = (ar, eng) => en ? eng : ar;
+  const date = new Intl.DateTimeFormat(en ? 'en-GB' : 'ar-EG-u-nu-latn', { dateStyle: 'long', timeZone: 'Africa/Cairo' }).format(a.created_at);
   if (a.status !== 'done') {
     const failed = a.status === 'failed';
+    const wrap = (h) => en ? h.replace('<div class=', '<div dir="ltr" lang="en" class=') : h;
     return res.send(page('simple', {
-      title: 'فحص ظهور ' + a.brand,
-      body: failed
-        ? `<div class="notice">تعذّر إكمال الفحص الآن بسبب ضغط على أدوات الذكاء الاصطناعي. سنعيد المحاولة ونرسل النتيجة إلى بريدك.</div>`
-        : `<div class="card center-col" style="padding:48px" data-poll><span class="spinner"></span><h1 class="h1-sm">نفحص ظهور ${esc(a.brand)} الآن</h1><p class="muted">يستغرق الفحص دقيقة إلى دقيقتين. ستُحدَّث الصفحة تلقائيًا، وسنرسل النتيجة إلى بريدك أيضًا.</p></div>`,
+      title: T('فحص ظهور ', 'Visibility check: ') + a.brand,
+      body: wrap(failed
+        ? `<div class="notice" ${a.retries < 3 ? 'data-poll' : ''}>${T('الفحص تأخر بسبب ضغط على أدوات الذكاء الاصطناعي. نعيد المحاولة تلقائيًا ونرسل النتيجة إلى بريدك فور جاهزيتها.', 'The check was delayed by load on the AI tools. We retry automatically and email you the result as soon as it is ready.')}</div>`
+        : `<div class="card center-col" style="padding:48px" data-poll><span class="spinner"></span><h1 class="h1-sm">${T('نفحص ظهور', 'Checking')} ${esc(a.brand)} ${T('الآن', 'now')}</h1><p class="muted">${T('يستغرق الفحص دقيقة إلى دقيقتين. ستُحدَّث الصفحة تلقائيًا، وسنرسل النتيجة إلى بريدك أيضًا.', 'This takes one to two minutes. The page refreshes by itself, and we also email you the result.')}</p></div>`),
     }));
   }
   const r = a.result;
-  const pill = (v) => v === true ? '<span class="pill yes">ذُكرت</span>' : v === false ? '<span class="pill no">لم تُذكر</span>' : '<span class="pill off">لم يُفحص</span>';
+  const pill = (v) => v === true ? `<span class="pill yes">${T('ذُكرت', 'Mentioned')}</span>` : v === false ? `<span class="pill no">${T('لم تُذكر', 'Not mentioned')}</span>` : `<span class="pill off">${T('لم يُفحص', 'Not checked')}</span>`;
   const top = r.competitors[0];
-  res.send(page('result', {
+  res.send(page(en ? 'result-en' : 'result', {
     brand: a.brand, date, score: r.score, qCount: r.questions.length,
-    headerNote: 'أُرسلت نسخة من التقرير إلى بريدك',
-    headline: r.score === 0 ? 'لا تظهر في الإجابات التي فحصناها بعد' : `تظهر في <span class="lat">${r.hits}</span> من <span class="lat">${r.total}</span> إجابات`,
-    enginesText: r.engines.map((e) => `<bdi>${esc(e.label)}</bdi>`).join(' وكذلك '),
-    topCompetitorLine: top ? `أكثر علامة ذُكرت: ${esc(top.name)} (<span class="lat">${top.count}/${r.total}</span>)` : 'لم تُذكر علامات محددة كثيرًا',
+    headerNote: T('أُرسلت نسخة من التقرير إلى بريدك', 'A copy was sent to your email'),
+    headline: r.score === 0 ? T('لا تظهر في الإجابات التي فحصناها بعد', 'is not in the answers we checked yet') : T(`تظهر في <span class="lat">${r.hits}</span> من <span class="lat">${r.total}</span> إجابات`, `appears in ${r.hits} of ${r.total} answers`),
+    enginesText: r.engines.map((e) => `<bdi>${esc(e.label)}</bdi>`).join(T(' وكذلك ', ' and ')),
+    topCompetitorLine: top ? `${T('أكثر علامة ذُكرت', 'Most mentioned')}: ${esc(top.name)} (<span class="lat">${top.count}/${r.total}</span>)` : T('لم تُذكر علامات محددة كثيرًا', 'No brand was mentioned often'),
     engineHeads: r.engines.map((e) => `<th class="lat">${esc(e.label)}</th>`).join(''),
     rows: r.questions.map((x) => `<tr><td>${esc(x.q)}</td>${r.engines.map((e) => `<td>${pill(x.hits[e.key])}</td>`).join('')}</tr>`).join(''),
     competitors: r.competitors.slice(0, 6).map((c) => `<div class="row-between"><span>${esc(c.name)}</span><span class="lat" style="font-weight:700">${c.count}/${r.total}</span></div>`).join('')
-      || '<p class="muted" style="margin:0">لم تتكرر علامات بعينها في الإجابات، وهذه فرصة لأن تكون أول اسم يُذكر.</p>',
+      || `<p class="muted" style="margin:0">${T('لم تتكرر علامات بعينها في الإجابات، وهذه فرصة لأن تكون أول اسم يُذكر.', 'No brand repeats across the answers: a chance to become the first name mentioned.')}</p>`,
     pendingBlock: '',
   }));
 });
@@ -203,6 +218,7 @@ async function followUps() {
     order by a.email, a.finished_at desc limit 20`, [(env.ADMIN_EMAIL || '').toLowerCase()]);
   for (const a of due.rows) {
     const first = a.followup === 0, link = `${BASE}/r/${a.id}`;
+    if (a.lang === 'en') { await q('update audits set followup=2 where email=$1', [a.email]); continue; } // Arabic-only sequence for now
     const body = first
       ? `<p>أهلًا،</p><p>فحصنا قبل يومين ظهور <b>${esc(a.brand)}</b> في إجابات الذكاء الاصطناعي، وكانت النتيجة <b>${a.score}%</b>. كل أسبوع يمر يذكر فيه ChatGPT منافسيك بدلًا منك هو عميل يذهب إليهم.</p>
          <p>أسهل بداية: باقة «انطلاقة» بـ <b>${Math.round(299 * 0.7)}$</b> شهريًا لأول 3 أشهر (عرض الإطلاق)، وننشر أول مقال ذكر خلال أسبوع.</p>
@@ -499,7 +515,6 @@ app.get('/llms.txt', (req, res) => res.type('text').send(fs.readFileSync(path.jo
 app.get('/healthz', async (req, res) => { try { await q('select 1'); res.send('ok'); } catch { res.status(500).send('db'); } });
 
 app.use((req, res) => res.status(404).send(page('simple', { title: 'الصفحة غير موجودة', body: '<div class="card center-col" style="padding:48px"><h1 class="h1-sm">الصفحة غير موجودة</h1><a class="btn" href="/">العودة للرئيسية</a></div>' })));
-app.use((err, req, res, next) => { console.error(err); res.status(500).send(page('simple', { title: 'خطأ', body: '<div class="notice">حدث خطأ مؤقت. حاول مرة أخرى بعد قليل.</div>' })); });
 
 /* retry failed/stuck audits every 10 minutes */
 setInterval(async () => {
@@ -509,5 +524,11 @@ setInterval(async () => {
   } catch (e) { console.error('retry', e.message); }
 }, 600e3).unref();
 
+app.use((err, req, res, next) => {
+  console.error('route', req.path, err && err.message);
+  if (res.headersSent) return;
+  if (req.path.startsWith('/api/')) return res.status(500).json({ error: 'حدث خطأ مؤقت، حاول مرة أخرى.' });
+  res.status(500).send(page('simple', { title: 'خطأ مؤقت', body: '<div class="notice">حدث خطأ مؤقت. حدّث الصفحة بعد لحظات، وإن تكرر راسلنا على ai@mawthoqpost.com.</div>' }));
+});
 if (require.main === module) migrate().then(loadSettings).then(() => { setupPaypal(); refreshLaunch(); startJobs(); }).then(() => app.listen(PORT, () => console.log('mawthoqai on', PORT)));
 module.exports = app;
