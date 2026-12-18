@@ -1,6 +1,7 @@
 (function(){
   var f=document.getElementById('audit-form');
   if(f){
+    var pre=new URLSearchParams(location.search).get('brand');if(pre&&f.brand&&!f.brand.value){f.brand.value=pre.slice(0,80);}
     var en=document.documentElement.lang==='en';
     f.addEventListener('submit',function(e){
       e.preventDefault();

@@ -222,6 +222,13 @@ app.get('/r/:id', async (req, res, next) => {
     competitors: r.competitors.slice(0, 6).map((c) => `<div class="row-between"><span>${esc(c.name)}</span><span class="lat" style="font-weight:700">${c.count}/${r.total}</span></div>`).join('')
       || `<p class="muted" style="margin:0">${T('لم تتكرر علامات بعينها في الإجابات، وهذه فرصة لأن تكون أول اسم يُذكر.', 'No brand repeats across the answers: a chance to become the first name mentioned.')}</p>`,
     pendingBlock: '',
+    actions: (() => {
+      const url = `${BASE}/r/${a.id}`;
+      const msg = T(`فحصت ظهور ${a.brand} في إجابات ChatGPT وGemini: ${r.score}%. افحص علامتك مجانًا: ${BASE}`, `I checked ${a.brand} in ChatGPT and Gemini answers: ${r.score}%. Check yours free: ${BASE}/en`);
+      const btn = 'display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:10px;font-size:14px;font-weight:700;border:1px solid #c7d7fe;background:#fff;color:#1d4ed8';
+      const comp = top ? `<a style="${btn}" href="${en ? '/en' : '/'}?brand=${encodeURIComponent(top.name)}#audit-form">${T('افحص', 'Check')} ${esc(top.name)}</a>` : '';
+      return `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px">${comp}<a style="${btn}" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">${T('شارك عبر واتساب', 'Share on WhatsApp')}</a></div>`;
+    })(),
   }));
 });
 
