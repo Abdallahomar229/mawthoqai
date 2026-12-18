@@ -185,7 +185,7 @@ async function runAudit(id) {
     if (a.lang === 'en') await sendMail(a.email, `${a.brand}: your AI visibility result`, mailShellEn(
       `<p>Hi,</p><p>Your check for <b>${esc(a.brand)}</b> is done: you appear in <b>${result.score}%</b> of the AI answers we checked.</p>
        ${tops ? `<p>Brands named instead of you: <b>${tops.replace(/، /g, ', ')}</b>.</p>` : ''}${btn('View the full report')}
-       <p>Want to be the name they recommend? Start with Starter at <b>$209</b>/month for the first 3 months (launch offer, first 10 clients): <a href="${BASE}/subscribe?plan=starter">subscribe</a>.</p>`));
+       <p>Want to be the name they recommend? Start with Starter at <b>$209</b>/month for the first 3 months (launch offer, first 10 clients): <a href="${BASE}/subscribe?plan=starter&lang=en">subscribe</a>.</p>`));
     else await sendMail(a.email, `نتيجة فحص ظهور ${a.brand} في إجابات الذكاء الاصطناعي`, mailShell(
       `<p>أهلًا،</p><p>انتهى فحص ظهور <b>${esc(a.brand)}</b>: تظهر علامتك في <b>${result.score}%</b> من الإجابات التي فحصناها.</p>
        ${tops ? `<p>العلامات التي رشّحتها الإجابات بدلًا منك: <b>${tops}</b>.</p>` : ''}${btn('اعرض التقرير كاملًا')}
@@ -272,7 +272,7 @@ async function followUps() {
       const en = first
         ? `<p>Hi,</p><p>Two days ago we checked how <b>${esc(a.brand)}</b> shows up in AI answers: <b>${a.score}%</b>. Every week ChatGPT names your competitors instead of you is a customer going to them.</p>
            <p>Easiest start: the Starter plan at <b>$${Math.round(299 * 0.7)}</b>/month for the first 3 months (launch offer). Your first mention article goes live within a week.</p>
-           <p><a href="${BASE}/subscribe?plan=starter" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">Start now</a> &nbsp; <a href="${link}">Review your report</a></p>`
+           <p><a href="${BASE}/subscribe?plan=starter&lang=en" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">Start now</a> &nbsp; <a href="${link}">Review your report</a></p>`
         : `<p>Hi,</p><p>Last reminder about the <b>${esc(a.brand)}</b> report: the launch offer (30% off the first 3 months) is for the first 10 clients only.</p><p>Questions before you start? Just reply to this email.</p>
            <p><a href="${BASE}/en#pricing" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">Compare plans</a></p>`;
       try {
@@ -326,17 +326,27 @@ async function migrate() {
   try { await q(fs.readFileSync(path.join(__dirname, 'db.sql'), 'utf8')); } catch (e) { console.error('migrate', e.message); }
 }
 
+/* public pages language: ?lang= (remembered), else cookie, else Arabic */
+function pubLang(req, res) {
+  const v = req.query.lang;
+  if (v === 'en' || v === 'ar') { res.cookie('mai_lang', v, { maxAge: 365 * 864e5, sameSite: 'lax', secure: true }); return v; }
+  const c = cookies(req).mai_lang; return c === 'en' ? 'en' : 'ar';
+}
+
 /* ---------- auth ---------- */
-app.get('/login', (req, res) => res.send(page('login', {
+app.get('/login', (req, res) => res.send(page(pubLang(req, res) === 'en' ? 'login-en' : 'login', {
   next: esc(String(req.query.next || '/app')), google: env.GOOGLE_CLIENT_ID ? '' : 'style="display:none"', msg: '',
 })));
 app.post('/login', async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const next = safeNext(req.body.next);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || limited('l:' + req.ip, 6, 3600e3))
-    return res.send(page('login', { next: esc(next), google: env.GOOGLE_CLIENT_ID ? '' : 'style="display:none"', msg: '<div class="notice">اكتب بريدًا صحيحًا وحاول مرة أخرى.</div>' }));
+    return res.send(page(pubLang(req, res) === 'en' ? 'login-en' : 'login', { next: esc(next), google: env.GOOGLE_CLIENT_ID ? '' : 'style="display:none"', msg: `<div class="notice">${pubLang(req, res) === 'en' ? 'Enter a valid email and try again.' : 'اكتب بريدًا صحيحًا وحاول مرة أخرى.'}</div>` }));
   await sendLoginLink(email, next);
-  res.send(page('simple', { title: 'تحقق من بريدك', body: `<div class="card center-col" style="padding:48px"><h1 class="h1-sm">أرسلنا رابط الدخول إلى بريدك</h1><p class="muted">افتح الرسالة واضغط «ادخل إلى لوحتك». إن لم تجدها فراجع مجلد الرسائل غير المرغوبة.</p></div>` }));
+  const enL = pubLang(req, res) === 'en';
+  res.send(page('simple', { title: enL ? 'Check your email' : 'تحقق من بريدك', body: enL
+    ? '<div class="card center-col" style="padding:48px" dir="ltr"><h1 class="h1-sm">We sent the login link to your email</h1><p class="muted">Open it and click the button. Not there? Check your spam folder.</p></div>'
+    : `<div class="card center-col" style="padding:48px"><h1 class="h1-sm">أرسلنا رابط الدخول إلى بريدك</h1><p class="muted">افتح الرسالة واضغط «ادخل إلى لوحتك». إن لم تجدها فراجع مجلد الرسائل غير المرغوبة.</p></div>` }));
 });
 async function sendLoginLink(email, next) {
   const token = crypto.randomBytes(24).toString('base64url');
@@ -456,15 +466,21 @@ app.get('/subscribe', (req, res) => {
   const planId = plan.kind !== 'sub' ? '' : env[paypalSetup.keyFor(key, yearly ? 'yearly' : launch ? 'launch' : 'monthly')] || '';
   const ready = env.PAYPAL_CLIENT_ID && (plan.kind === 'once' || planId);
   const price = yearly ? plan.price * 10 : plan.price;
-  const offer = plan.kind !== 'sub' ? '' : yearly
+  const en = pubLang(req, res) === 'en';
+  const offer = en ? (plan.kind !== 'sub' ? '' : yearly
+    ? `<p class="notice" style="margin:0">Yearly billing at the price of 10 months: you save $${plan.price * 2}.</p>`
+    : launch ? `<p class="notice" style="margin:0">Launch offer for the first 10 clients: $${Math.round(plan.price * 0.7)}/month for the first 3 months (30% off), then $${plan.price}. Applied automatically at checkout.</p>` : '')
+    : plan.kind !== 'sub' ? '' : yearly
     ? `<p class="notice" style="margin:0">الدفع السنوي بسعر 10 أشهر: توفّر <span class="lat">${plan.price * 2}$</span>.</p>`
     : launch ? `<p class="notice" style="margin:0">عرض الإطلاق لأول 10 عملاء: <span class="lat">${Math.round(plan.price * 0.7)}$</span> شهريًا لأول 3 أشهر (خصم 30%)، ثم <span class="lat">${plan.price}$</span>. يُطبَّق تلقائيًا عند الدفع.</p>` : '';
   const seg = (on, href, label) => `<a href="${href}" style="flex:1;text-align:center;padding:10px 8px;border-radius:9px;font-weight:700;font-size:15px;white-space:nowrap;${on ? 'background:#fff;color:#0d1030;box-shadow:0 1px 3px rgba(2,8,23,.12)' : 'color:#5c6b80'}">${label}</a>`;
-  const cycles = plan.kind !== 'sub' ? '' : `<div role="tablist" style="display:flex;gap:4px;background:#eef2f7;padding:4px;border-radius:12px">${seg(!yearly, `/subscribe?plan=${key}`, 'شهري')}${seg(yearly, `/subscribe?plan=${key}&cycle=year`, 'سنوي <span style="color:#047857;font-size:13px;white-space:nowrap">وفّر 17%</span>')}</div>`;
-  res.send(page('subscribe', {
-    planKey: key, planName: plan.name, price, per: plan.kind === 'sub' ? (yearly ? 'سنويًا' : 'شهريًا') : 'مرة واحدة',
+  const cycles = plan.kind !== 'sub' ? '' : `<div role="tablist" style="display:flex;gap:4px;background:#eef2f7;padding:4px;border-radius:12px">${seg(!yearly, `/subscribe?plan=${key}`, en ? 'Monthly' : 'شهري')}${seg(yearly, `/subscribe?plan=${key}&cycle=year`, (en ? 'Yearly' : 'سنوي') + ` <span style="color:#047857;font-size:13px;white-space:nowrap">${en ? 'save 17%' : 'وفّر 17%'}</span>`)}</div>`;
+  const PLAN_EN_S = { report: 'Visibility Report', starter: 'Starter', growth: 'Growth', lead: 'Lead' };
+  res.send(page(en ? 'subscribe-en' : 'subscribe', {
+    planKey: key, planName: en ? PLAN_EN_S[key] : plan.name, price,
+    per: en ? (plan.kind === 'sub' ? (yearly ? '/year' : '/month') : 'one-time') : plan.kind === 'sub' ? (yearly ? 'سنويًا' : 'شهريًا') : 'مرة واحدة',
     clientId: esc(env.PAYPAL_CLIENT_ID || ''), planId: esc(planId), offer, cycles,
-    emailField: req.user ? '' : '<div><label class="lbl" for="pp-email">بريدك (نرسل عليه رابط لوحتك)</label><input id="pp-email" class="field lat" type="email" autocomplete="email" placeholder="name@company.com" style="direction:ltr"></div>',
+    emailField: req.user ? '' : `<div><label class="lbl" for="pp-email">${en ? 'Your email (we send your dashboard link here)' : 'بريدك (نرسل عليه رابط لوحتك)'}</label>`+'<input id="pp-email" class="field lat" type="email" autocomplete="email" placeholder="name@company.com" style="direction:ltr"></div>',
     kind: plan.kind, show: ready ? '' : 'style="display:none"', notReady: ready ? 'style="display:none"' : '',
   }));
 });
@@ -619,8 +635,13 @@ app.post('/admin', needUser, async (req, res, next) => {
 });
 
 /* ---------- content & SEO ---------- */
-app.get('/thanks', (req, res) => req.user ? res.redirect('/onboarding') : res.send(page('simple', { title: 'تم الدفع',
-  body: '<div class="card center-col" style="padding:48px"><h1 class="h1-sm">شكرًا، تم الدفع بنجاح</h1><p class="muted">أرسلنا رابط لوحتك إلى بريدك. افتحه لتحديد أسئلتك ومنافسيك، ونبدأ أول مقال خلال أسبوع.</p></div>' })));
+app.get('/thanks', (req, res) => {
+  const enT = pubLang(req, res) === 'en';
+  if (req.user) return res.redirect('/onboarding');
+  res.send(page('simple', { title: enT ? 'Payment received' : 'تم الدفع', body: enT
+    ? '<div class="card center-col" style="padding:48px" dir="ltr"><h1 class="h1-sm">Thank you, payment received</h1><p class="muted">We emailed your dashboard link. Open it to set your questions and competitors; your first article starts within a week.</p></div>'
+    : '<div class="card center-col" style="padding:48px"><h1 class="h1-sm">شكرًا، تم الدفع بنجاح</h1><p class="muted">أرسلنا رابط لوحتك إلى بريدك. افتحه لتحديد أسئلتك ومنافسيك، ونبدأ أول مقال خلال أسبوع.</p></div>' }));
+});
 app.get('/blog', async (req, res) => {
   const posts = (await q(`select slug,title,excerpt,lang,published_at from posts where published_at<=now() order by published_at desc limit 50`)).rows;
   res.send(page('simple', { title: 'المدونة — موثوق AI', body: `<h1 class="h1-sm">مدونة الظهور في إجابات الذكاء الاصطناعي</h1><div class="stack-sm">${

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Subscribe to {{planName}} — Mawthoq AI</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body class="bg-soft">
+<header class="topbar"><div class="wrap row-between"><a href="/en" class="logo"><img src="/brand/mawthoqai-logo.svg" alt="Mawthoq AI" width="148" height="41" style="display:block;height:48px;width:auto"></a><a href="/app" class="small">Dashboard</a></div></header>
+<main class="wrap" style="padding-top:56px;padding-bottom:80px;max-width:560px">
+<div class="card stack" style="padding:32px">
+<div><p class="muted small" style="margin:0 0 6px">Selected plan</p>
+<h1 class="h1-sm" style="margin:0">{{planName}} — <span class="lat">${{price}}</span> <span class="muted" style="font-size:18px">{{per}}</span></h1></div>
+{{{cycles}}}
+{{{offer}}}
+<div {{{show}}} class="stack-sm">{{{emailField}}}<div id="pp"></div><p id="pp-msg" class="muted small" style="margin:8px 0 0">Monthly billing renews automatically; cancel anytime.</p></div>
+<p class="notice" {{{notReady}}}>Online payment goes live within hours. To subscribe now, email <a href="mailto:ai@mawthoqpost.com">ai@mawthoqpost.com</a>.</p>
+<div style="border-top:1px solid #e2e8f0;padding-top:18px">
+<p style="margin:0 0 6px;font-weight:700">Prefer another payment method?</p>
+<p class="muted" style="margin:0;line-height:1.9">We accept <bdi>USDT</bdi>, and Vodafone Cash or InstaPay from Egypt. Email <a href="mailto:ai@mawthoqpost.com?subject={{planName}}">ai@mawthoqpost.com</a> and we will send the details.</p>
+</div>
+</div>
+</main>
+<script>
+(function(){
+  var cid="{{{clientId}}}", plan="{{{planId}}}", kind="{{{kind}}}", key="{{{planKey}}}";
+  if(!cid) return;
+  var s=document.createElement('script');
+  s.src='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(cid)+(kind==='sub'?'&vault=true&intent=subscription':'&currency=USD');
+  s.onload=function(){
+    var msg=document.getElementById('pp-msg');
+    var done=function(){msg.style.color='#047857';msg.textContent='Payment received, taking you to your dashboard…';setTimeout(function(){location.href=em?'/thanks?lang=en':'/onboarding?lang=en'},1500)};
+    var fail=function(){msg.style.color='#b91c1c';msg.textContent='Payment did not complete. Try again or email us.'};
+    var em=document.getElementById('pp-email');
+    var email=function(){return em?em.value.trim():''};
+    var post=function(u,b){b.email=email();return fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){if(!r.ok)throw 0;return r.json()})};
+    var cfg={style:{shape:'rect',color:'blue',label:kind==='sub'?'subscribe':'pay'},onError:fail,
+      onClick:function(d,a){if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email())){msg.style.color='#b91c1c';msg.textContent='Enter your email first so we can send your dashboard link.';em.focus();return a.reject()}return a.resolve()}};
+    if(kind==='sub'){cfg.createSubscription=function(d,a){return a.subscription.create({plan_id:plan})};cfg.onApprove=function(d){return post('/api/paypal/subscribed',{subscriptionID:d.subscriptionID,plan:key}).then(done,fail)}}
+    else{cfg.createOrder=function(){return post('/api/paypal/order',{}).then(function(o){return o.id})};cfg.onApprove=function(d){return post('/api/paypal/capture',{orderID:d.orderID}).then(done,fail)}}
+    paypal.Buttons(cfg).render('#pp');
+  };
+  document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>
