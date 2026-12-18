@@ -218,7 +218,6 @@ async function followUps() {
     order by a.email, a.finished_at desc limit 20`, [(env.ADMIN_EMAIL || '').toLowerCase()]);
   for (const a of due.rows) {
     const first = a.followup === 0, link = `${BASE}/r/${a.id}`;
-    if (a.lang === 'en') { await q('update audits set followup=2 where email=$1', [a.email]); continue; } // Arabic-only sequence for now
     const body = first
       ? `<p>أهلًا،</p><p>فحصنا قبل يومين ظهور <b>${esc(a.brand)}</b> في إجابات الذكاء الاصطناعي، وكانت النتيجة <b>${a.score}%</b>. كل أسبوع يمر يذكر فيه ChatGPT منافسيك بدلًا منك هو عميل يذهب إليهم.</p>
          <p>أسهل بداية: باقة «انطلاقة» بـ <b>${Math.round(299 * 0.7)}$</b> شهريًا لأول 3 أشهر (عرض الإطلاق)، وننشر أول مقال ذكر خلال أسبوع.</p>
@@ -226,6 +225,20 @@ async function followUps() {
       : `<p>أهلًا،</p><p>تذكير أخير بخصوص تقرير <b>${esc(a.brand)}</b>: عرض الإطلاق (خصم 30% لأول 3 أشهر) متاح لأول 10 عملاء فقط.</p>
          <p>لديك سؤال قبل البدء؟ ردّ على هذه الرسالة مباشرة ونجيبك.</p>
          <p><a href="${BASE}/#pricing" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">قارن الباقات</a></p>`;
+    if (a.lang === 'en') {
+      const en = first
+        ? `<p>Hi,</p><p>Two days ago we checked how <b>${esc(a.brand)}</b> shows up in AI answers: <b>${a.score}%</b>. Every week ChatGPT names your competitors instead of you is a customer going to them.</p>
+           <p>Easiest start: the Starter plan at <b>$${Math.round(299 * 0.7)}</b>/month for the first 3 months (launch offer). Your first mention article goes live within a week.</p>
+           <p><a href="${BASE}/subscribe?plan=starter" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">Start now</a> &nbsp; <a href="${link}">Review your report</a></p>`
+        : `<p>Hi,</p><p>Last reminder about the <b>${esc(a.brand)}</b> report: the launch offer (30% off the first 3 months) is for the first 10 clients only.</p><p>Questions before you start? Just reply to this email.</p>
+           <p><a href="${BASE}/en#pricing" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">Compare plans</a></p>`;
+      try {
+        await sendMail(a.email, first ? `${a.brand} in AI answers: the next step` : `Last reminder: launch offer for ${a.brand}`,
+          mailShellEn(en + `<p style="font-size:12px;color:#94a3b8">No more emails? <a href="${unsubLink(a.email)}" style="color:#94a3b8">Stop them in one click</a></p>`));
+        await q('update audits set followup=followup+1 where email=$1 and status=$2', [a.email, 'done']);
+      } catch (e) { console.error('followup', a.email, e.message); }
+      continue;
+    }
     try {
       await sendMail(a.email, first ? `نتيجة ${a.brand} في إجابات الذكاء الاصطناعي — الخطوة التالية` : `آخر تذكير: عرض الإطلاق لـ ${a.brand}`,
         mailShell(body + `<p style="font-size:12px;color:#94a3b8">لا تريد رسائل أخرى؟ <a href="${unsubLink(a.email)}" style="color:#94a3b8">أوقفها بضغطة</a></p>`));
@@ -307,11 +320,12 @@ app.post('/logout', async (req, res) => {
 /* ---------- onboarding & dashboard ---------- */
 app.get('/onboarding', needUser, async (req, res) => {
   const p = (await q('select * from profiles where user_id=$1', [req.user.id])).rows[0] || {};
-  const last = (await q('select result from audits where email=$1 and status=$2 order by created_at desc limit 1', [req.user.email, 'done'])).rows[0];
+  const last = (await q('select brand,site,result from audits where email=$1 and status=$2 order by created_at desc limit 1', [req.user.email, 'done'])).rows[0];
   const qs = p.questions || (last ? last.result.questions.map((x) => x.q) : []);
+  const comps = p.competitors || (last ? (last.result.competitors || []).slice(0, 5).map((c) => c.name) : []);
   res.send(page('onboarding', {
-    brand: p.brand || '', site: p.site || '', niche: p.niche || '', market: p.market || '',
-    competitors: (p.competitors || []).join('\n'), questions: qs.join('\n'),
+    brand: p.brand || (last && last.brand) || '', site: p.site || (last && last.site) || '', niche: p.niche || '', market: p.market || '',
+    competitors: comps.join('\n'), questions: qs.join('\n'),
   }));
 });
 app.post('/onboarding', needUser, async (req, res) => {
@@ -320,6 +334,7 @@ app.post('/onboarding', needUser, async (req, res) => {
     on conflict (user_id) do update set brand=$2,site=$3,niche=$4,market=$5,competitors=$6,questions=$7,updated_at=now()`,
     [req.user.id, String(req.body.brand || '').slice(0, 80), String(req.body.site || '').slice(0, 200), String(req.body.niche || '').slice(0, 80),
      String(req.body.market || '').slice(0, 80), lines(req.body.competitors, 5), lines(req.body.questions, 10)]);
+  notifyAdmin(`عميل حدّث خطة ظهوره: ${req.user.email} — ${String(req.body.brand || '').slice(0, 80)}`);
   res.redirect('/app');
 });
 app.get('/app', needUser, async (req, res) => {
@@ -334,7 +349,8 @@ app.get('/app', needUser, async (req, res) => {
   if (!prof) return res.redirect('/onboarding');
   const s = sub.rows[0];
   const plan = s && PLANS[s.plan];
-  const published = arts.rows.filter((a) => a.status === 'published').length;
+  const mStart = new Date(); mStart.setUTCDate(1); mStart.setUTCHours(0, 0, 0, 0);
+  const published = arts.rows.filter((a) => a.status === 'published' && a.published_at && a.published_at >= mStart).length;
   const st = { published: ['منشور', 'yes'], writing: ['قيد الكتابة', 'wait'], scheduled: ['مجدول', 'off'], review: ['قيد النشر', 'wait'] };
   const r = last.rows[0] && last.rows[0].result;
   res.send(page('dashboard', {
@@ -466,6 +482,36 @@ async function loadSettings() {
   catch (e) { console.error('settings', e.message); }
 }
 const isAdmin = (req) => req.user && env.ADMIN_EMAIL && req.user.email === env.ADMIN_EMAIL.toLowerCase();
+/* admin: clients + logging mention articles so they appear in the client's dashboard */
+app.get('/admin/clients', needUser, async (req, res, next) => {
+  if (!isAdmin(req)) return next();
+  const rows = (await q(`select u.email, s.plan, s.status, s.created_at, p.brand,
+      (select count(*)::int from articles a where a.user_id=u.id and a.status='published' and a.published_at>=date_trunc('month',now())) pub
+    from subscriptions s join users u on u.id=s.user_id left join profiles p on p.user_id=u.id
+    where s.status in ('active','paid') order by s.created_at desc limit 200`)).rows;
+  const list = rows.map((r) => `<tr><td class="lat">${esc(r.email)}</td><td>${esc(r.brand || '—')}</td><td>${esc((PLANS[r.plan] || {}).name || r.plan)}</td>
+    <td class="lat">${r.pub}/${(PLANS[r.plan] || {}).articles || 0}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">لا عملاء مدفوعون بعد.</td></tr>';
+  res.send(page('simple', { title: 'العملاء — موثوق AI', body: `<h1 class="h1-sm">العملاء والمقالات</h1>
+    <div class="card" style="overflow-x:auto"><table class="qtable"><thead><tr><th>البريد</th><th>العلامة</th><th>الباقة</th><th>منشور هذا الشهر</th></tr></thead><tbody>${list}</tbody></table></div>
+    <form method="post" action="/admin/articles" class="card stack" style="padding:24px"><h2 class="h2-sm">أضف مقال ذكر لعميل</h2>
+    <input class="field lat" name="email" placeholder="بريد العميل" required style="direction:ltr">
+    <input class="field" name="title" placeholder="عنوان المقال" required>
+    <input class="field lat" name="url" placeholder="رابط المقال بعد النشر (اختياري)" style="direction:ltr">
+    <select class="field" name="status"><option value="published">منشور</option><option value="review">قيد النشر</option><option value="writing">قيد الكتابة</option><option value="scheduled">مجدول</option></select>
+    <button class="btn" type="submit">إضافة</button></form>
+    <p><a href="/admin">الإعدادات</a></p>` }));
+});
+app.post('/admin/articles', needUser, async (req, res, next) => {
+  if (!isAdmin(req)) return next();
+  const u = (await q('select id from users where email=$1', [String(req.body.email || '').trim().toLowerCase()])).rows[0];
+  if (u) {
+    const st = ['published', 'review', 'writing', 'scheduled'].includes(req.body.status) ? req.body.status : 'scheduled';
+    const url = /^https?:\/\//.test(String(req.body.url || '')) ? String(req.body.url).slice(0, 500) : null;
+    await q('insert into articles(user_id,title,url,site,status,published_at) values($1,$2,$3,$4,$5,$6)',
+      [u.id, String(req.body.title || '').slice(0, 200), url, url ? new URL(url).hostname : null, st, st === 'published' ? new Date() : null]);
+  }
+  res.redirect('/admin/clients');
+});
 app.get('/admin', needUser, async (req, res, next) => {
   if (!isAdmin(req)) return next();
   const [a, l, s] = await Promise.all([q('select count(*)::int n from audits'), q('select count(*)::int n from leads'), q(`select count(*)::int n from subscriptions where status in ('active','paid')`)]);
@@ -473,6 +519,7 @@ app.get('/admin', needUser, async (req, res, next) => {
     <input class="field lat" name="${k}" autocomplete="off" placeholder="${env[k] ? 'اتركه فارغًا للإبقاء على القيمة الحالية' : 'الصق القيمة هنا'}" style="direction:ltr"></div>`).join('');
   res.send(page('simple', { title: 'إعدادات موثوق AI', body: `<h1 class="h1-sm">إعدادات الموقع</h1>
     ${paypalStatus ? `<p class="notice">${esc(paypalStatus)}</p>` : ''}<p class="muted small">خطط الاشتراك (شهري، عرض الإطلاق، سنوي) والـ Webhook تُنشأ تلقائيًا بعد حفظ مفتاحَي PayPal.</p>
+    <p><a href="/admin/clients">العملاء ومقالات الذكر ←</a></p>
     <p class="muted">فحوص: <span class="lat">${a.rows[0].n}</span> · عملاء محتملون: <span class="lat">${l.rows[0].n}</span> · مدفوعات: <span class="lat">${s.rows[0].n}</span></p>
     <form method="post" action="/admin" class="card stack" style="padding:28px">${rows}<button class="btn" type="submit">حفظ</button></form>` }));
 });
