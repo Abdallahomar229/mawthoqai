@@ -6,6 +6,7 @@ const fs = require('fs');
 const { Pool } = require('pg');
 const audit = require('./lib/audit');
 const { render, esc } = require('./lib/view');
+const paypalSetup = require('./lib/paypal-setup');
 
 const env = process.env;
 const BASE = (env.BASE_URL || 'https://mawthoqai.com').replace(/\/$/, '');
@@ -284,13 +285,37 @@ app.get('/app', needUser, async (req, res) => {
 app.get('/subscribe', needUser, (req, res) => {
   const key = PLANS[req.query.plan] ? req.query.plan : 'growth';
   const plan = PLANS[key];
-  const ready = env.PAYPAL_CLIENT_ID && (plan.kind === 'once' || env[plan.planEnv]);
+  const yearly = plan.kind === 'sub' && req.query.cycle === 'year';
+  const launch = plan.kind === 'sub' && !yearly && launchOpen;
+  const planId = plan.kind !== 'sub' ? '' : env[paypalSetup.keyFor(key, yearly ? 'yearly' : launch ? 'launch' : 'monthly')] || '';
+  const ready = env.PAYPAL_CLIENT_ID && (plan.kind === 'once' || planId);
+  const price = yearly ? plan.price * 10 : plan.price;
+  const offer = plan.kind !== 'sub' ? '' : yearly
+    ? `<p class="notice" style="margin:0">الدفع السنوي بسعر 10 أشهر: توفّر <span class="lat">${plan.price * 2}$</span>.</p>`
+    : launch ? `<p class="notice" style="margin:0">عرض الإطلاق لأول 10 عملاء: <span class="lat">${Math.round(plan.price * 0.7)}$</span> شهريًا لأول 3 أشهر (خصم 30%)، ثم <span class="lat">${plan.price}$</span>. يُطبَّق تلقائيًا عند الدفع.</p>` : '';
+  const cycles = plan.kind !== 'sub' ? '' : `<div class="row-gap small"><a href="/subscribe?plan=${key}" class="${yearly ? 'btn-ghost' : 'btn'}">شهري</a><a href="/subscribe?plan=${key}&cycle=year" class="${yearly ? 'btn' : 'btn-ghost'}">سنوي (شهران مجانًا)</a></div>`;
   res.send(page('subscribe', {
-    planKey: key, planName: plan.name, price: plan.price, per: plan.kind === 'sub' ? 'شهريًا' : 'مرة واحدة',
-    clientId: esc(env.PAYPAL_CLIENT_ID || ''), planId: esc(plan.kind === 'sub' ? env[plan.planEnv] || '' : ''),
+    planKey: key, planName: plan.name, price, per: plan.kind === 'sub' ? (yearly ? 'سنويًا' : 'شهريًا') : 'مرة واحدة',
+    clientId: esc(env.PAYPAL_CLIENT_ID || ''), planId: esc(planId), offer, cycles,
     kind: plan.kind, show: ready ? '' : 'style="display:none"', notReady: ready ? 'style="display:none"' : '',
   }));
 });
+// Launch offer (30% off 3 months) stays open until 10 paid subscriptions exist.
+let launchOpen = true;
+async function refreshLaunch() {
+  try { launchOpen = (await q(`select count(*)::int n from subscriptions where plan<>'report' and status in ('active','paid')`)).rows[0].n < 10; } catch {}
+}
+async function saveSetting(k, v) {
+  await q('insert into settings(key,value) values($1,$2) on conflict (key) do update set value=$2,updated_at=now()', [k, v]);
+  process.env[k] = v;
+}
+let paypalStatus = '';
+async function setupPaypal() {
+  try {
+    const r = await paypalSetup.ensure(env, saveSetting, BASE);
+    paypalStatus = r.skipped ? '' : r.made.length ? 'أُنشئت خطط PayPal تلقائيًا: ' + r.made.length : 'خطط PayPal جاهزة';
+  } catch (e) { paypalStatus = 'تعذر إنشاء خطط PayPal: ' + e.message; console.error('paypal setup', e.message); }
+}
 async function paypalToken() {
   const host = env.PAYPAL_ENV === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
   const r = await fetch(host + '/v1/oauth2/token', { method: 'POST', body: 'grant_type=client_credentials',
@@ -316,10 +341,12 @@ app.post('/api/paypal/subscribed', needUser, async (req, res) => {
   if (!plan || plan.kind !== 'sub') return res.status(400).json({ error: 'plan' });
   const { host, token } = await paypalToken();
   const s = await (await fetch(host + '/v1/billing/subscriptions/' + encodeURIComponent(req.body.subscriptionID), { headers: { Authorization: 'Bearer ' + token } })).json();
-  if (!['ACTIVE', 'APPROVED'].includes(s.status) || s.plan_id !== env[plan.planEnv]) return res.status(400).json({ error: 'not active' });
+  const ids = ['monthly', 'launch', 'yearly'].map((v) => env[paypalSetup.keyFor(key, v)]).filter(Boolean);
+  if (!['ACTIVE', 'APPROVED'].includes(s.status) || !ids.includes(s.plan_id)) return res.status(400).json({ error: 'not active' });
   await q(`insert into subscriptions(user_id,plan,provider,provider_id,status) values($1,$2,'paypal',$3,'active')
     on conflict (provider_id) do update set status='active'`, [req.user.id, key, s.id]);
-  notifyAdmin(`اشتراك جديد في موثوق AI: باقة ${plan.name} (${plan.price}$) من ${req.user.email}`);
+  refreshLaunch();
+  notifyAdmin(`اشتراك جديد في موثوق AI: باقة ${plan.name} من ${req.user.email} (خطة PayPal ${s.plan_id})`);
   res.json({ ok: true });
 });
 app.post('/webhooks/paypal', async (req, res) => {
@@ -344,8 +371,6 @@ const SETTING_KEYS = [
   ['GEMINI_API_KEY', 'مفتاح Gemini (من Google AI Studio)'],
   ['RESEND_API_KEY', 'مفتاح Resend (لإرسال البريد من ai@mawthoqpost.com)'],
   ['PAYPAL_CLIENT_ID', 'PayPal Client ID'], ['PAYPAL_CLIENT_SECRET', 'PayPal Secret'],
-  ['PAYPAL_PLAN_STARTER', 'PayPal Plan ID — انطلاقة 299$'], ['PAYPAL_PLAN_GROWTH', 'PayPal Plan ID — نمو 599$'], ['PAYPAL_PLAN_LEAD', 'PayPal Plan ID — ريادة 999$'],
-  ['PAYPAL_WEBHOOK_ID', 'PayPal Webhook ID'],
   ['GOOGLE_CLIENT_ID', 'Google OAuth Client ID'], ['GOOGLE_CLIENT_SECRET', 'Google OAuth Secret'],
   ['OPENROUTER_API_KEY', 'OpenRouter (اختياري)'], ['OPENROUTER_MODEL', 'نموذج OpenRouter (اختياري)'],
 ];
@@ -360,6 +385,7 @@ app.get('/admin', needUser, async (req, res, next) => {
   const rows = SETTING_KEYS.map(([k, label]) => `<div><label class="lbl">${esc(label)} ${env[k] ? '<span class="pill yes">محفوظ</span>' : '<span class="pill no">غير مضاف</span>'}</label>
     <input class="field lat" name="${k}" autocomplete="off" placeholder="${env[k] ? 'اتركه فارغًا للإبقاء على القيمة الحالية' : 'الصق القيمة هنا'}" style="direction:ltr"></div>`).join('');
   res.send(page('simple', { title: 'إعدادات موثوق AI', body: `<h1 class="h1-sm">إعدادات الموقع</h1>
+    ${paypalStatus ? `<p class="notice">${esc(paypalStatus)}</p>` : ''}<p class="muted small">خطط الاشتراك (شهري، عرض الإطلاق، سنوي) والـ Webhook تُنشأ تلقائيًا بعد حفظ مفتاحَي PayPal.</p>
     <p class="muted">فحوص: <span class="lat">${a.rows[0].n}</span> · عملاء محتملون: <span class="lat">${l.rows[0].n}</span> · مدفوعات: <span class="lat">${s.rows[0].n}</span></p>
     <form method="post" action="/admin" class="card stack" style="padding:28px">${rows}<button class="btn" type="submit">حفظ</button></form>` }));
 });
@@ -370,6 +396,7 @@ app.post('/admin', needUser, async (req, res, next) => {
     if (v) await q('insert into settings(key,value) values($1,$2) on conflict (key) do update set value=$2,updated_at=now()', [k, v.slice(0, 500)]);
   }
   await loadSettings();
+  await setupPaypal();
   res.redirect('/admin');
 });
 
@@ -409,5 +436,5 @@ setInterval(async () => {
   } catch (e) { console.error('retry', e.message); }
 }, 600e3).unref();
 
-if (require.main === module) loadSettings().then(() => app.listen(PORT, () => console.log('mawthoqai on', PORT)));
+if (require.main === module) loadSettings().then(() => { setupPaypal(); refreshLaunch(); }).then(() => app.listen(PORT, () => console.log('mawthoqai on', PORT)));
 module.exports = app;
