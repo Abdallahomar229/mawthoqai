@@ -41,8 +41,9 @@ label.lbl{display:block;font-size:14px;font-weight:700;margin:0 0 8px}
 @keyframes spin{to{transform:rotate(360deg)}}
 button[disabled]{opacity:.7;cursor:wait}
 @media (max-width:760px){
-  h1{font-size:34px!important;line-height:1.4!important}
-  h2{font-size:26px!important}
+  h1:not(.h1-sm){font-size:34px!important;line-height:1.4!important}
+  .h1-sm{font-size:26px!important;line-height:1.45!important}
+  h2:not(.h2-sm){font-size:26px!important}
   header nav{display:none!important}
   section{padding-top:56px!important;padding-bottom:56px!important}
   .qtable{min-width:0}
