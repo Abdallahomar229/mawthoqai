@@ -180,13 +180,16 @@ async function runAudit(id) {
     const result = await audit.run({ brand: a.brand, site: a.site, niche: a.niche, env });
     await q('update audits set status=$2,result=$3,score=$4,finished_at=now() where id=$1',
       [id, 'done', result, result.score]);
+    const tops = (result.competitors || []).slice(0, 3).map((c) => esc(c.name)).join('، ');
     const btn = (t) => `<p><a href="${BASE}/r/${id}" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">${t}</a></p>`;
     if (a.lang === 'en') await sendMail(a.email, `${a.brand}: your AI visibility result`, mailShellEn(
-      `<p>Hi,</p><p>Your check for <b>${esc(a.brand)}</b> is done: you appear in <b>${result.score}%</b> of the AI answers we checked.</p>${btn('View the full report')}
-       <p>Launch offer: 30% off the first 3 months for the first 10 clients.</p>`));
+      `<p>Hi,</p><p>Your check for <b>${esc(a.brand)}</b> is done: you appear in <b>${result.score}%</b> of the AI answers we checked.</p>
+       ${tops ? `<p>Brands named instead of you: <b>${tops.replace(/، /g, ', ')}</b>.</p>` : ''}${btn('View the full report')}
+       <p>Want to be the name they recommend? Start with Starter at <b>$209</b>/month for the first 3 months (launch offer, first 10 clients): <a href="${BASE}/subscribe?plan=starter">subscribe</a>.</p>`));
     else await sendMail(a.email, `نتيجة فحص ظهور ${a.brand} في إجابات الذكاء الاصطناعي`, mailShell(
-      `<p>أهلًا،</p><p>انتهى فحص ظهور <b>${esc(a.brand)}</b>: تظهر علامتك في <b>${result.score}%</b> من الإجابات التي فحصناها.</p>${btn('اعرض التقرير كاملًا')}
-       <p>عرض الإطلاق: خصم 30% لأول 3 أشهر لأول 10 عملاء.</p>`));
+      `<p>أهلًا،</p><p>انتهى فحص ظهور <b>${esc(a.brand)}</b>: تظهر علامتك في <b>${result.score}%</b> من الإجابات التي فحصناها.</p>
+       ${tops ? `<p>العلامات التي رشّحتها الإجابات بدلًا منك: <b>${tops}</b>.</p>` : ''}${btn('اعرض التقرير كاملًا')}
+       <p>تريد أن تكون أنت الاسم المرشّح؟ ابدأ بباقة «انطلاقة» بـ <b>209$</b> شهريًا لأول 3 أشهر (عرض الإطلاق لأول 10 عملاء): <a href="${BASE}/subscribe?plan=starter">اشترك الآن</a>.</p>`));
   } catch (e) {
     await q('update audits set status=$2,error=$3,finished_at=now() where id=$1', [id, 'failed', String(e.message || e).slice(0, 500)]);
     throw e;
