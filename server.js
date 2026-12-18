@@ -182,6 +182,56 @@ app.get('/r/:id', async (req, res, next) => {
   }));
 });
 
+/* ---------- background jobs ---------- */
+// 1) the failed-audit page promises a retry, so actually retry (max 3, within 24h); also rescue audits stuck by a restart.
+async function retryAudits() {
+  const r = await q(`update audits set status='running', retries=retries+1
+    where id in (select id from audits where retries<3 and created_at>now()-interval '24 hours'
+      and (status='failed' or (status='running' and created_at<now()-interval '15 minutes')) limit 3) returning id`);
+  for (const a of r.rows) await runAudit(a.id).catch((e) => console.error('retry', a.id, e.message));
+}
+// 2) two short follow-ups to audit leads who have not paid (day 2 and day 5); one click stops them.
+const unsubLink = (email) => `${BASE}/unsub?e=${encodeURIComponent(sign(email))}`;
+async function followUps() {
+  const due = await q(`select distinct on (a.email) a.* from audits a
+    left join leads l on l.email=a.email
+    where a.status='done' and coalesce(l.unsub,false)=false and a.followup<2
+      and ((a.followup=0 and a.finished_at<now()-interval '2 days') or (a.followup=1 and a.finished_at<now()-interval '5 days'))
+      and a.finished_at>now()-interval '14 days'
+      and a.created_at>'2026-12-18 13:00+00' and a.email<>coalesce($1,'')
+      and not exists (select 1 from users u join subscriptions s on s.user_id=u.id where u.email=a.email and s.status in ('active','paid'))
+    order by a.email, a.finished_at desc limit 20`, [(env.ADMIN_EMAIL || '').toLowerCase()]);
+  for (const a of due.rows) {
+    const first = a.followup === 0, link = `${BASE}/r/${a.id}`;
+    const body = first
+      ? `<p>أهلًا،</p><p>فحصنا قبل يومين ظهور <b>${esc(a.brand)}</b> في إجابات الذكاء الاصطناعي، وكانت النتيجة <b>${a.score}%</b>. كل أسبوع يمر يذكر فيه ChatGPT منافسيك بدلًا منك هو عميل يذهب إليهم.</p>
+         <p>أسهل بداية: باقة «انطلاقة» بـ <b>${Math.round(299 * 0.7)}$</b> شهريًا لأول 3 أشهر (عرض الإطلاق)، وننشر أول مقال ذكر خلال أسبوع.</p>
+         <p><a href="${BASE}/subscribe?plan=starter" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">ابدأ الآن</a> &nbsp; <a href="${link}">راجع تقريرك</a></p>`
+      : `<p>أهلًا،</p><p>تذكير أخير بخصوص تقرير <b>${esc(a.brand)}</b>: عرض الإطلاق (خصم 30% لأول 3 أشهر) متاح لأول 10 عملاء فقط.</p>
+         <p>لديك سؤال قبل البدء؟ ردّ على هذه الرسالة مباشرة ونجيبك.</p>
+         <p><a href="${BASE}/#pricing" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">قارن الباقات</a></p>`;
+    try {
+      await sendMail(a.email, first ? `نتيجة ${a.brand} في إجابات الذكاء الاصطناعي — الخطوة التالية` : `آخر تذكير: عرض الإطلاق لـ ${a.brand}`,
+        mailShell(body + `<p style="font-size:12px;color:#94a3b8">لا تريد رسائل أخرى؟ <a href="${unsubLink(a.email)}" style="color:#94a3b8">أوقفها بضغطة</a></p>`));
+      await q('update audits set followup=followup+1 where email=$1 and status=$2', [a.email, 'done']);
+    } catch (e) { console.error('followup', a.email, e.message); }
+  }
+}
+app.get('/unsub', async (req, res) => {
+  const email = unsign(String(req.query.e || ''));
+  if (email) await q(`insert into leads(email,source,unsub) values($1,'unsub',true) on conflict (email) do update set unsub=true`, [email]);
+  res.send(page('simple', { title: 'تم الإيقاف', body: '<div class="card center-col" style="padding:48px"><h1 class="h1-sm">أوقفنا رسائل المتابعة</h1><p class="muted">لن نرسل لك رسائل أخرى. تقريرك يبقى متاحًا متى شئت.</p></div>' }));
+});
+function startJobs() {
+  const run = (fn) => fn().catch((e) => console.error('job', e.message));
+  setInterval(() => run(retryAudits), 10 * 60e3).unref();
+  setInterval(() => run(followUps), 60 * 60e3).unref();
+  setTimeout(() => { run(retryAudits); run(followUps); }, 30e3).unref();
+}
+async function migrate() {
+  try { await q(fs.readFileSync(path.join(__dirname, 'db.sql'), 'utf8')); } catch (e) { console.error('migrate', e.message); }
+}
+
 /* ---------- auth ---------- */
 app.get('/login', (req, res) => res.send(page('login', {
   next: esc(String(req.query.next || '/app')), google: env.GOOGLE_CLIENT_ID ? '' : 'style="display:none"', msg: '',
@@ -191,13 +241,16 @@ app.post('/login', async (req, res) => {
   const next = safeNext(req.body.next);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || limited('l:' + req.ip, 6, 3600e3))
     return res.send(page('login', { next: esc(next), google: env.GOOGLE_CLIENT_ID ? '' : 'style="display:none"', msg: '<div class="notice">اكتب بريدًا صحيحًا وحاول مرة أخرى.</div>' }));
-  const token = crypto.randomBytes(24).toString('base64url');
-  await q('insert into login_tokens(token,email,next,expires_at) values($1,$2,$3,now()+interval \'30 minutes\')', [token, email, next]);
-  await sendMail(email, 'رابط الدخول إلى موثوق AI', mailShell(
-    `<p>اضغط الزر للدخول إلى لوحتك. الرابط صالح لمدة 30 دقيقة ولمرة واحدة.</p>
-     <p><a href="${BASE}/auth/magic?t=${token}" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">ادخل إلى لوحتك</a></p>`));
+  await sendLoginLink(email, next);
   res.send(page('simple', { title: 'تحقق من بريدك', body: `<div class="card center-col" style="padding:48px"><h1 class="h1-sm">أرسلنا رابط الدخول إلى بريدك</h1><p class="muted">افتح الرسالة واضغط «ادخل إلى لوحتك». إن لم تجدها فراجع مجلد الرسائل غير المرغوبة.</p></div>` }));
 });
+async function sendLoginLink(email, next) {
+  const token = crypto.randomBytes(24).toString('base64url');
+  await q('insert into login_tokens(token,email,next,expires_at) values($1,$2,$3,now()+interval \'24 hours\')', [token, email, next]);
+  await sendMail(email, 'رابط الدخول إلى موثوق AI', mailShell(
+    `<p>اضغط الزر للدخول إلى لوحتك. الرابط صالح لمدة 24 ساعة ولمرة واحدة.</p>
+     <p><a href="${BASE}/auth/magic?t=${token}" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;display:inline-block">ادخل إلى لوحتك</a></p>`));
+}
 function safeNext(n) { n = String(n || '/app'); return n.startsWith('/') && !n.startsWith('//') ? n : '/app'; }
 async function userFor(email, name) {
   const r = await q(`insert into users(email,name) values($1,$2) on conflict (email) do update set name=coalesce(users.name,excluded.name) returning *`, [email, name || null]);
@@ -282,7 +335,7 @@ app.get('/app', needUser, async (req, res) => {
 });
 
 /* ---------- payments ---------- */
-app.get('/subscribe', needUser, (req, res) => {
+app.get('/subscribe', (req, res) => {
   const key = PLANS[req.query.plan] ? req.query.plan : 'growth';
   const plan = PLANS[key];
   const yearly = plan.kind === 'sub' && req.query.cycle === 'year';
@@ -297,6 +350,7 @@ app.get('/subscribe', needUser, (req, res) => {
   res.send(page('subscribe', {
     planKey: key, planName: plan.name, price, per: plan.kind === 'sub' ? (yearly ? 'سنويًا' : 'شهريًا') : 'مرة واحدة',
     clientId: esc(env.PAYPAL_CLIENT_ID || ''), planId: esc(planId), offer, cycles,
+    emailField: req.user ? '' : '<div><label class="lbl" for="pp-email">بريدك (نرسل عليه رابط لوحتك)</label><input id="pp-email" class="field lat" type="email" autocomplete="email" placeholder="name@company.com" style="direction:ltr"></div>',
     kind: plan.kind, show: ready ? '' : 'style="display:none"', notReady: ready ? 'style="display:none"' : '',
   }));
 });
@@ -316,19 +370,33 @@ async function setupPaypal() {
     paypalStatus = r.skipped ? '' : r.made.length ? 'أُنشئت خطط PayPal تلقائيًا: ' + r.made.length : 'خطط PayPal جاهزة';
   } catch (e) { paypalStatus = 'تعذر إنشاء خطط PayPal: ' + e.message; console.error('paypal setup', e.message); }
 }
+// The buyer is the signed-in user, or (guest checkout) the email typed on the subscribe page.
+async function buyer(req, res) {
+  if (req.user) return { user: req.user, isNew: false };
+  const email = String(req.body.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return null;
+  const existed = (await q('select id from users where email=$1', [email])).rows[0];
+  const user = await userFor(email);
+  if (!existed) await startSession(res, user.id); // brand-new account: sign in right away
+  else await sendLoginLink(email, '/app');          // existing account: never open it without the inbox
+  return { user, isNew: !existed };
+}
 async function paypalToken() {
   const host = env.PAYPAL_ENV === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
   const r = await fetch(host + '/v1/oauth2/token', { method: 'POST', body: 'grant_type=client_credentials',
     headers: { Authorization: 'Basic ' + Buffer.from(env.PAYPAL_CLIENT_ID + ':' + env.PAYPAL_CLIENT_SECRET).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' } });
   return { host, token: (await r.json()).access_token };
 }
-app.post('/api/paypal/order', needUser, async (req, res) => {
+app.post('/api/paypal/order', async (req, res) => {
   const { host, token } = await paypalToken();
   const r = await fetch(host + '/v2/checkout/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
     body: JSON.stringify({ intent: 'CAPTURE', purchase_units: [{ description: 'Mawthoq AI — Visibility Report', amount: { currency_code: 'USD', value: '99.00' } }] }) });
   res.json(await r.json());
 });
-app.post('/api/paypal/capture', needUser, async (req, res) => {
+app.post('/api/paypal/capture', async (req, res) => {
+  const b = await buyer(req, res);
+  if (!b) return res.status(400).json({ error: 'email' });
+  req.user = b.user;
   const { host, token } = await paypalToken();
   const r = await (await fetch(host + '/v2/checkout/orders/' + encodeURIComponent(req.body.orderID) + '/capture', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } })).json();
   if (r.status !== 'COMPLETED') return res.status(400).json({ error: 'not completed' });
@@ -336,9 +404,12 @@ app.post('/api/paypal/capture', needUser, async (req, res) => {
   notifyAdmin(`طلب جديد: تقرير الظهور 99$ من ${req.user.email}`);
   res.json({ ok: true });
 });
-app.post('/api/paypal/subscribed', needUser, async (req, res) => {
+app.post('/api/paypal/subscribed', async (req, res) => {
   const key = req.body.plan, plan = PLANS[key];
   if (!plan || plan.kind !== 'sub') return res.status(400).json({ error: 'plan' });
+  const b = await buyer(req, res);
+  if (!b) return res.status(400).json({ error: 'email' });
+  req.user = b.user;
   const { host, token } = await paypalToken();
   const s = await (await fetch(host + '/v1/billing/subscriptions/' + encodeURIComponent(req.body.subscriptionID), { headers: { Authorization: 'Bearer ' + token } })).json();
   const ids = ['monthly', 'launch', 'yearly'].map((v) => env[paypalSetup.keyFor(key, v)]).filter(Boolean);
@@ -401,6 +472,8 @@ app.post('/admin', needUser, async (req, res, next) => {
 });
 
 /* ---------- content & SEO ---------- */
+app.get('/thanks', (req, res) => req.user ? res.redirect('/onboarding') : res.send(page('simple', { title: 'تم الدفع',
+  body: '<div class="card center-col" style="padding:48px"><h1 class="h1-sm">شكرًا، تم الدفع بنجاح</h1><p class="muted">أرسلنا رابط لوحتك إلى بريدك. افتحه لتحديد أسئلتك ومنافسيك، ونبدأ أول مقال خلال أسبوع.</p></div>' })));
 app.get('/blog', async (req, res) => {
   const posts = (await q(`select slug,title,excerpt,lang,published_at from posts where published_at<=now() order by published_at desc limit 50`)).rows;
   res.send(page('simple', { title: 'المدونة — موثوق AI', body: `<h1 class="h1-sm">مدونة الظهور في إجابات الذكاء الاصطناعي</h1><div class="stack-sm">${
@@ -436,5 +509,5 @@ setInterval(async () => {
   } catch (e) { console.error('retry', e.message); }
 }, 600e3).unref();
 
-if (require.main === module) loadSettings().then(() => { setupPaypal(); refreshLaunch(); }).then(() => app.listen(PORT, () => console.log('mawthoqai on', PORT)));
+if (require.main === module) migrate().then(loadSettings).then(() => { setupPaypal(); refreshLaunch(); startJobs(); }).then(() => app.listen(PORT, () => console.log('mawthoqai on', PORT)));
 module.exports = app;
