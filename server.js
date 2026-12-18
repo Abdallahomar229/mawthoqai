@@ -521,6 +521,7 @@ async function setupPaypal() {
   } catch (e) { paypalStatus = 'تعذر إنشاء خطط PayPal: ' + e.message; console.error('paypal setup', e.message); }
 }
 // The buyer is the signed-in user, or (guest checkout) the email typed on the subscribe page.
+const validBuyer = (req) => !!req.user || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(req.body.email || '').trim());
 async function buyer(req, res) {
   if (req.user) return { user: req.user, isNew: false };
   const email = String(req.body.email || '').trim().toLowerCase();
@@ -560,26 +561,28 @@ app.post('/api/paypal/order', async (req, res) => {
   res.json(await r.json());
 });
 app.post('/api/paypal/capture', async (req, res) => {
-  const b = await buyer(req, res);
-  if (!b) return res.status(400).json({ error: 'email' });
-  req.user = b.user;
+  if (!validBuyer(req)) return res.status(400).json({ error: 'email' });
   const { host, token } = await paypalToken();
-  const r = await (await fetch(host + '/v2/checkout/orders/' + encodeURIComponent(req.body.orderID) + '/capture', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } })).json();
+  const id = encodeURIComponent(String(req.body.orderID || ''));
+  const o = await (await fetch(host + '/v2/checkout/orders/' + id, { headers: { Authorization: 'Bearer ' + token } })).json();
+  const amt = o.purchase_units && o.purchase_units[0] && o.purchase_units[0].amount;
+  if (!amt || amt.currency_code !== 'USD' || Number(amt.value) < PLANS.report.price) return res.status(400).json({ error: 'amount' });
+  const r = await (await fetch(host + '/v2/checkout/orders/' + id + '/capture', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } })).json();
   if (r.status !== 'COMPLETED') return res.status(400).json({ error: 'not completed' });
-  await q(`insert into subscriptions(user_id,plan,provider,provider_id,status) values($1,'report','paypal',$2,'paid')`, [req.user.id, r.id]);
-  notifyAdmin(`طلب جديد: تقرير الظهور 99$ من ${req.user.email}`);
+  const b = await buyer(req, res); req.user = b.user;
+  await q(`insert into subscriptions(user_id,plan,provider,provider_id,status) values($1,'report','paypal',$2,'paid') on conflict (provider_id) do nothing`, [req.user.id, r.id]);
+  notifyAdmin(`طلب جديد: تقرير الظهور ${PLANS.report.price}$ من ${req.user.email}`);
   res.json({ ok: true });
 });
 app.post('/api/paypal/subscribed', async (req, res) => {
   const key = req.body.plan, plan = PLANS[key];
   if (!plan || plan.kind !== 'sub') return res.status(400).json({ error: 'plan' });
-  const b = await buyer(req, res);
-  if (!b) return res.status(400).json({ error: 'email' });
-  req.user = b.user;
+  if (!validBuyer(req)) return res.status(400).json({ error: 'email' });
   const { host, token } = await paypalToken();
   const s = await (await fetch(host + '/v1/billing/subscriptions/' + encodeURIComponent(req.body.subscriptionID), { headers: { Authorization: 'Bearer ' + token } })).json();
   const ids = ['monthly', 'launch', 'yearly'].map((v) => env[paypalSetup.keyFor(key, v)]).filter(Boolean);
   if (!['ACTIVE', 'APPROVED'].includes(s.status) || !ids.includes(s.plan_id)) return res.status(400).json({ error: 'not active' });
+  req.user = (await buyer(req, res)).user;
   await q(`insert into subscriptions(user_id,plan,provider,provider_id,status) values($1,$2,'paypal',$3,'active')
     on conflict (provider_id) do update set status='active'`, [req.user.id, key, s.id]);
   refreshLaunch();
