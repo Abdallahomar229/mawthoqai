@@ -597,7 +597,8 @@ app.post('/webhooks/paypal', async (req, res) => {
       body: JSON.stringify({ auth_algo: req.get('paypal-auth-algo'), cert_url: req.get('paypal-cert-url'), transmission_id: req.get('paypal-transmission-id'),
         transmission_sig: req.get('paypal-transmission-sig'), transmission_time: req.get('paypal-transmission-time'), webhook_id: env.PAYPAL_WEBHOOK_ID, webhook_event: ev }) })).json();
     if (v.verification_status !== 'SUCCESS') return;
-    await q('update subscriptions set status=$2 where provider_id=$1', [id, map[ev.event_type]]);
+    const up = await q(`update subscriptions s set status=$2 from users u where s.provider_id=$1 and u.id=s.user_id and s.status<>$2 returning u.email, s.plan`, [id, map[ev.event_type]]);
+    if (up.rows[0] && map[ev.event_type] !== 'active') notifyAdmin(`اشتراك ${(PLANS[up.rows[0].plan] || {}).name || up.rows[0].plan} لـ ${up.rows[0].email} صار: ${map[ev.event_type]} — تواصل معه لمعرفة السبب.`);
   } catch (e) { console.error('webhook', e.message); }
 });
 function notifyAdmin(text) { if (env.ADMIN_EMAIL) sendMail(env.ADMIN_EMAIL, text, mailShell(`<p>${esc(text)}</p>`)).catch(() => {}); }
