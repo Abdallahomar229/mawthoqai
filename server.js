@@ -218,7 +218,7 @@ app.get('/r/:id', async (req, res, next) => {
     enginesText: r.engines.map((e) => `<bdi>${esc(e.label)}</bdi>`).join(T(' وكذلك ', ' and ')),
     topCompetitorLine: top ? `${T('أكثر علامة ذُكرت', 'Most mentioned')}: ${esc(top.name)} (<span class="lat">${top.count}/${r.total}</span>)` : T('لم تُذكر علامات محددة كثيرًا', 'No brand was mentioned often'),
     engineHeads: r.engines.map((e) => `<th class="lat">${esc(e.label)}</th>`).join(''),
-    rows: r.questions.map((x) => `<tr><td>${esc(x.q)}</td>${r.engines.map((e) => `<td>${pill(x.hits[e.key])}</td>`).join('')}</tr>`).join(''),
+    rows: r.questions.map((x) => `<tr><td>${esc(x.q)}</td>${r.engines.map((e) => `<td data-label="${esc(e.label)}">${pill(x.hits[e.key])}</td>`).join('')}</tr>`).join(''),
     competitors: r.competitors.slice(0, 6).map((c) => `<div class="row-between"><span>${esc(c.name)}</span><span class="lat" style="font-weight:700">${c.count}/${r.total}</span></div>`).join('')
       || `<p class="muted" style="margin:0">${T('لم تتكرر علامات بعينها في الإجابات، وهذه فرصة لأن تكون أول اسم يُذكر.', 'No brand repeats across the answers: a chance to become the first name mentioned.')}</p>`,
     pendingBlock: '',
@@ -422,7 +422,8 @@ app.get('/subscribe', (req, res) => {
   const offer = plan.kind !== 'sub' ? '' : yearly
     ? `<p class="notice" style="margin:0">الدفع السنوي بسعر 10 أشهر: توفّر <span class="lat">${plan.price * 2}$</span>.</p>`
     : launch ? `<p class="notice" style="margin:0">عرض الإطلاق لأول 10 عملاء: <span class="lat">${Math.round(plan.price * 0.7)}$</span> شهريًا لأول 3 أشهر (خصم 30%)، ثم <span class="lat">${plan.price}$</span>. يُطبَّق تلقائيًا عند الدفع.</p>` : '';
-  const cycles = plan.kind !== 'sub' ? '' : `<div class="row-gap small"><a href="/subscribe?plan=${key}" class="${yearly ? 'btn-ghost' : 'btn'}">شهري</a><a href="/subscribe?plan=${key}&cycle=year" class="${yearly ? 'btn' : 'btn-ghost'}">سنوي (شهران مجانًا)</a></div>`;
+  const seg = (on, href, label) => `<a href="${href}" style="flex:1;text-align:center;padding:10px 8px;border-radius:9px;font-weight:700;font-size:15px;white-space:nowrap;${on ? 'background:#fff;color:#0d1030;box-shadow:0 1px 3px rgba(2,8,23,.12)' : 'color:#5c6b80'}">${label}</a>`;
+  const cycles = plan.kind !== 'sub' ? '' : `<div role="tablist" style="display:flex;gap:4px;background:#eef2f7;padding:4px;border-radius:12px">${seg(!yearly, `/subscribe?plan=${key}`, 'شهري')}${seg(yearly, `/subscribe?plan=${key}&cycle=year`, 'سنوي <span style="color:#047857;font-size:13px;white-space:nowrap">وفّر 17%</span>')}</div>`;
   res.send(page('subscribe', {
     planKey: key, planName: plan.name, price, per: plan.kind === 'sub' ? (yearly ? 'سنويًا' : 'شهريًا') : 'مرة واحدة',
     clientId: esc(env.PAYPAL_CLIENT_ID || ''), planId: esc(planId), offer, cycles,
