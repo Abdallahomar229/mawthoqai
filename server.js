@@ -345,12 +345,24 @@ app.post('/logout', async (req, res) => {
 });
 
 /* ---------- onboarding & dashboard ---------- */
+// Language: ?lang= (remembered in a cookie), else the cookie, else the language of the user's latest free check.
+async function userLang(req, res) {
+  const qv = req.query.lang;
+  if (qv === 'en' || qv === 'ar') { res.cookie('mai_lang', qv, { maxAge: 365 * 864e5, sameSite: 'lax', secure: true }); return qv; }
+  const c = cookies(req).mai_lang;
+  if (c === 'en' || c === 'ar') return c;
+  const a = (await q('select lang from audits where email=$1 order by created_at desc limit 1', [req.user.email])).rows[0];
+  return a && a.lang === 'en' ? 'en' : 'ar';
+}
+const PLAN_EN = { report: 'Visibility Report', starter: 'Starter', growth: 'Growth', lead: 'Lead' };
 app.get('/onboarding', needUser, async (req, res) => {
   const p = (await q('select * from profiles where user_id=$1', [req.user.id])).rows[0] || {};
   const last = (await q('select brand,site,result from audits where email=$1 and status=$2 order by created_at desc limit 1', [req.user.email, 'done'])).rows[0];
   const qs = p.questions || (last ? last.result.questions.map((x) => x.q) : []);
   const comps = p.competitors || (last ? (last.result.competitors || []).slice(0, 5).map((c) => c.name) : []);
-  res.send(page('onboarding', {
+  const en = (await userLang(req, res)) === 'en';
+  res.send(page(en ? 'onboarding-en' : 'onboarding', {
+    title: en ? 'Your visibility plan — Mawthoq AI' : 'خطة ظهورك — موثوق AI',
     brand: p.brand || (last && last.brand) || '', site: p.site || (last && last.site) || '', niche: p.niche || '', market: p.market || '',
     competitors: comps.join('\n'), questions: qs.join('\n'),
   }));
@@ -378,18 +390,22 @@ app.get('/app', needUser, async (req, res) => {
   const plan = s && PLANS[s.plan];
   const mStart = new Date(); mStart.setUTCDate(1); mStart.setUTCHours(0, 0, 0, 0);
   const published = arts.rows.filter((a) => a.status === 'published' && a.published_at && a.published_at >= mStart).length;
-  const st = { published: ['منشور', 'yes'], writing: ['قيد الكتابة', 'wait'], scheduled: ['مجدول', 'off'], review: ['قيد النشر', 'wait'] };
+  const en = (await userLang(req, res)) === 'en';
+  const T = (ar, e) => en ? e : ar;
+  const st = { published: [T('منشور', 'Published'), 'yes'], writing: [T('قيد الكتابة', 'Writing'), 'wait'], scheduled: [T('مجدول', 'Scheduled'), 'off'], review: [T('قيد النشر', 'Going live'), 'wait'] };
   const r = last.rows[0] && last.rows[0].result;
-  res.send(page('dashboard', {
+  const active = s && ['active', 'paid'].includes(s.status);
+  res.send(page(en ? 'dashboard-en' : 'dashboard', {
     name: req.user.name || req.user.email, brand: prof.brand,
-    planName: plan ? plan.name : 'بدون باقة', renew: s && s.status === 'active' ? 'اشتراك نشط' : '<a href="/#pricing">اختر باقة</a>',
+    planName: plan ? T(plan.name, PLAN_EN[s.plan]) : T('بدون باقة', 'No plan'),
+    renew: active ? T('اشتراك نشط', 'Active') : `<a href="${T('/#pricing', '/en#pricing')}">${T('اختر باقة', 'Choose a plan')}</a>`,
     score: r ? r.score + '%' : '—', published, target: plan && plan.articles ? plan.articles : '—',
     qHits: r ? r.questions.filter((x) => Object.values(x.hits).some((v) => v === true)).length : '—', qTotal: r ? r.questions.length : '—',
     articles: arts.rows.map((a) => `<div class="row-between" style="font-size:15px"><span>${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>` : esc(a.title)}</span><span class="pill ${(st[a.status] || st.scheduled)[1]}">${(st[a.status] || st.scheduled)[0]}</span></div>`).join('')
-      || '<p class="muted" style="margin:0">ستظهر هنا مقالات الذكر فور جدولتها.</p>',
+      || `<p class="muted" style="margin:0">${T('ستظهر هنا مقالات الذكر فور جدولتها.', 'Your mention articles appear here once scheduled.')}</p>`,
     questions: (prof.questions || []).map((x, i) => `<div class="row-between" style="font-size:15px;padding:10px 0;border-top:1px solid #f1f5f9"><span><span class="lat muted">${i + 1}.</span> ${esc(x)}</span></div>`).join('')
-      || '<p class="muted">لم تحدد أسئلتك بعد. <a href="/onboarding">حددها الآن</a></p>',
-    upsell: s && s.status === 'active' ? '' : '<div class="notice">ابدأ باقة شهرية لننشر مقالات الذكر ونقيس ظهورك كل شهر. <a href="/subscribe?plan=growth">ابدأ باقة نمو</a></div>',
+      || `<p class="muted">${T('لم تحدد أسئلتك بعد.', 'You have not set your questions yet.')} <a href="/onboarding">${T('حددها الآن', 'Set them now')}</a></p>`,
+    upsell: active ? '' : `<div class="notice">${T('ابدأ باقة شهرية لننشر مقالات الذكر ونقيس ظهورك كل شهر.', 'Start a monthly plan so we publish mention articles and measure your visibility every month.')} <a href="/subscribe?plan=growth">${T('ابدأ باقة نمو', 'Start Growth')}</a></div>`,
   }));
 });
 
