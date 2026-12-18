@@ -597,7 +597,27 @@ app.get('/admin/clients', needUser, async (req, res, next) => {
     <input class="field lat" name="url" placeholder="رابط المقال بعد النشر (اختياري)" style="direction:ltr">
     <select class="field" name="status"><option value="published">منشور</option><option value="review">قيد النشر</option><option value="writing">قيد الكتابة</option><option value="scheduled">مجدول</option></select>
     <button class="btn" type="submit">إضافة</button></form>
+    <form method="post" action="/admin/manual-sub" class="card stack" style="padding:24px"><h2 class="h2-sm">تفعيل دفع يدوي (USDT / فودافون كاش / إنستاباي)</h2>
+    <p class="muted small" style="margin:0">بعد استلام المبلغ: يُفعَّل الاشتراك ويصل العميلَ رابط لوحته تلقائيًا.</p>
+    <input class="field lat" name="email" placeholder="بريد العميل" required style="direction:ltr">
+    <select class="field" name="plan">${Object.entries(PLANS).map(([k, p]) => `<option value="${k}">${esc(p.name)} — ${p.price}$</option>`).join('')}</select>
+    <select class="field" name="method"><option value="usdt">USDT</option><option value="vodafone">فودافون كاش</option><option value="instapay">إنستاباي</option><option value="paypal-invoice">فاتورة PayPal</option></select>
+    <button class="btn" type="submit">تفعيل الاشتراك</button></form>
     <p><a href="/admin">الإعدادات</a></p>` }));
+});
+app.post('/admin/manual-sub', needUser, async (req, res, next) => {
+  if (!isAdmin(req)) return next();
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const key = PLANS[req.body.plan] ? req.body.plan : null;
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && key) {
+    const u = await userFor(email);
+    const pid = 'manual-' + crypto.randomBytes(6).toString('hex');
+    await q(`insert into subscriptions(user_id,plan,provider,provider_id,status) values($1,$2,$3,$4,$5)`,
+      [u.id, key, String(req.body.method || 'manual').slice(0, 30), pid, PLANS[key].kind === 'sub' ? 'active' : 'paid']);
+    refreshLaunch();
+    try { await sendLoginLink(email, '/onboarding'); } catch (e) { console.error('manual-sub mail', e.message); }
+  }
+  res.redirect('/admin/clients');
 });
 app.post('/admin/articles', needUser, async (req, res, next) => {
   if (!isAdmin(req)) return next();
