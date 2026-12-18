@@ -286,10 +286,32 @@ app.get('/unsub', async (req, res) => {
   if (email) await q(`insert into leads(email,source,unsub) values($1,'unsub',true) on conflict (email) do update set unsub=true`, [email]);
   res.send(page('simple', { title: 'تم الإيقاف', body: '<div class="card center-col" style="padding:48px"><h1 class="h1-sm">أوقفنا رسائل المتابعة</h1><p class="muted">لن نرسل لك رسائل أخرى. تقريرك يبقى متاحًا متى شئت.</p></div>' }));
 });
+// 3) daily digest to the owner (~8:00 Cairo): yesterday's free checks, new leads and payments, so sales follow-up starts each morning.
+async function dailyDigest() {
+  if (!env.ADMIN_EMAIL) return;
+  const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Africa/Cairo' }).format(new Date()));
+  if (h !== 8) return;
+  const day = new Date().toISOString().slice(0, 10);
+  const done = await q(`insert into settings(key,value) values('DIGEST_LAST',$1) on conflict (key) do update set value=$1 where settings.value<>$1 returning key`, [day]);
+  if (!done.rows.length) return; // already sent today
+  const [aud, pays] = await Promise.all([
+    q(`select a.brand,a.email,a.score,a.status,a.lang,coalesce(l.source,'') src from audits a left join leads l on l.email=a.email where a.created_at>now()-interval '24 hours' order by a.created_at desc limit 50`),
+    q(`select s.plan,s.status,u.email from subscriptions s join users u on u.id=s.user_id where s.created_at>now()-interval '24 hours'`),
+  ]);
+  if (!aud.rows.length && !pays.rows.length) return;
+  const rows = aud.rows.map((a) => `<tr><td>${esc(a.brand)}</td><td style="direction:ltr">${esc(a.email)}</td><td>${a.score == null ? esc(a.status) : a.score + '%'}</td><td>${esc(a.src.replace(/^audit:?/, '') || 'مباشر')}</td></tr>`).join('');
+  const p = pays.rows.map((x) => `<li>${esc((PLANS[x.plan] || {}).name || x.plan)} — ${esc(x.email)}</li>`).join('');
+  await sendMail(env.ADMIN_EMAIL, `موثوق AI — ملخص أمس: ${aud.rows.length} فحص، ${pays.rows.length} دفع`, mailShell(
+    `${p ? `<p><b>مدفوعات جديدة:</b></p><ul>${p}</ul>` : ''}
+     <p><b>فحوص آخر 24 ساعة (${aud.rows.length}):</b></p>
+     <table style="border-collapse:collapse;font-size:13px" cellpadding="6" border="1"><tr><th>العلامة</th><th>البريد</th><th>النتيجة</th><th>المصدر</th></tr>${rows}</table>
+     <p><a href="${BASE}/admin/clients">لوحة العملاء</a></p>`));
+}
 function startJobs() {
   const run = (fn) => fn().catch((e) => console.error('job', e.message));
   setInterval(() => run(retryAudits), 10 * 60e3).unref();
   setInterval(() => run(followUps), 60 * 60e3).unref();
+  setInterval(() => run(dailyDigest), 15 * 60e3).unref();
   setTimeout(() => { run(retryAudits); run(followUps); }, 30e3).unref();
 }
 async function migrate() {
