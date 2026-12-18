@@ -17,12 +17,19 @@
 <div><p class="muted small" style="margin:0 0 6px">Selected plan</p>
 <h1 class="h1-sm" style="margin:0">{{planName}} — <span class="lat">${{price}}</span> <span class="muted" style="font-size:18px">{{per}}</span></h1></div>
 {{{cycles}}}
+{{{sent}}}
+{{{active}}}
 {{{offer}}}
 <div {{{show}}} class="stack-sm">{{{emailField}}}<div id="pp"></div><p id="pp-msg" class="muted small" style="margin:8px 0 0">Monthly billing renews automatically; cancel anytime.</p></div>
-<p class="notice" {{{notReady}}}>Online payment goes live within hours. To subscribe now, email <a href="mailto:ai@mawthoqpost.com">ai@mawthoqpost.com</a>.</p>
-<div style="border-top:1px solid #e2e8f0;padding-top:18px">
-<p style="margin:0 0 6px;font-weight:700">Prefer another payment method?</p>
-<p class="muted" style="margin:0;line-height:1.9">We accept <bdi>USDT</bdi>, and Vodafone Cash or InstaPay from Egypt. Email <a href="mailto:ai@mawthoqpost.com?subject={{planName}}">ai@mawthoqpost.com</a> and we will send the details.</p>
+<div style="border-top:1px solid #e2e8f0;padding-top:18px" class="stack-sm">
+<p style="margin:0;font-weight:700">{{{payTitle}}}</p>
+<p class="muted small" style="margin:0;line-height:1.7">PayPal invoice, USDT, or Vodafone Cash / InstaPay from Egypt. We email you the payment details within a few hours.</p>
+<form method="post" action="/order-request" class="stack-sm">
+<input type="hidden" name="plan" value="{{planKey}}"><input type="hidden" name="cycle" value="{{cycle}}"><input type="hidden" name="lang" value="en">
+<input class="field lat" type="email" name="email" required autocomplete="email" placeholder="name@company.com" value="{{reqEmail}}" style="direction:ltr" aria-label="Your email">
+<select class="field" name="method" aria-label="Payment method"><option value="paypal">PayPal invoice</option><option value="usdt">USDT</option><option value="vodafone">Vodafone Cash</option><option value="instapay">InstaPay</option></select>
+<button class="btn" type="submit" style="width:100%">Request payment details</button>
+</form></div>
 </div>
 </div>
 </main>

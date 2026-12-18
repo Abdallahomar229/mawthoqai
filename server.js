@@ -458,7 +458,7 @@ app.get('/app', needUser, async (req, res) => {
 });
 
 /* ---------- payments ---------- */
-app.get('/subscribe', (req, res) => {
+app.get('/subscribe', async (req, res) => {
   const key = PLANS[req.query.plan] ? req.query.plan : 'growth';
   const plan = PLANS[key];
   const yearly = plan.kind === 'sub' && req.query.cycle === 'year';
@@ -476,12 +476,22 @@ app.get('/subscribe', (req, res) => {
   const seg = (on, href, label) => `<a href="${href}" style="flex:1;text-align:center;padding:10px 8px;border-radius:9px;font-weight:700;font-size:15px;white-space:nowrap;${on ? 'background:#fff;color:#0d1030;box-shadow:0 1px 3px rgba(2,8,23,.12)' : 'color:#5c6b80'}">${label}</a>`;
   const cycles = plan.kind !== 'sub' ? '' : `<div role="tablist" style="display:flex;gap:4px;background:#eef2f7;padding:4px;border-radius:12px">${seg(!yearly, `/subscribe?plan=${key}`, en ? 'Monthly' : 'شهري')}${seg(yearly, `/subscribe?plan=${key}&cycle=year`, (en ? 'Yearly' : 'سنوي') + ` <span style="color:#047857;font-size:13px;white-space:nowrap">${en ? 'save 17%' : 'وفّر 17%'}</span>`)}</div>`;
   const PLAN_EN_S = { report: 'Visibility Report', starter: 'Starter', growth: 'Growth', lead: 'Lead' };
+  let activeNote = '';
+  if (req.user) {
+    const act = (await q(`select plan from subscriptions where user_id=$1 and status in ('active','paid') order by id desc limit 1`, [req.user.id])).rows[0];
+    if (act && PLANS[act.plan] && PLANS[act.plan].kind === 'sub' && plan.kind === 'sub')
+      activeNote = `<p class="notice" style="margin:0">${en ? `You already have an active ${PLAN_EN_S[act.plan]} plan. <a href="/app">Go to your dashboard</a> — subscribe again only to change plans.` : `لديك اشتراك فعّال في باقة ${PLANS[act.plan].name}. <a href="/app">افتح لوحتك</a>، ولا تشترك مرة أخرى إلا لتغيير الباقة.`}</p>`;
+  }
   res.send(page(en ? 'subscribe-en' : 'subscribe', {
     planKey: key, planName: en ? PLAN_EN_S[key] : plan.name, price,
     per: en ? (plan.kind === 'sub' ? (yearly ? '/year' : '/month') : 'one-time') : plan.kind === 'sub' ? (yearly ? 'سنويًا' : 'شهريًا') : 'مرة واحدة',
     clientId: esc(env.PAYPAL_CLIENT_ID || ''), planId: esc(planId), offer, cycles,
     emailField: req.user ? '' : `<div><label class="lbl" for="pp-email">${en ? 'Your email (we send your dashboard link here)' : 'بريدك (نرسل عليه رابط لوحتك)'}</label>`+'<input id="pp-email" class="field lat" type="email" autocomplete="email" placeholder="name@company.com" style="direction:ltr"></div>',
     kind: plan.kind, show: ready ? '' : 'style="display:none"', notReady: ready ? 'style="display:none"' : '',
+    payTitle: ready ? (en ? 'Prefer another payment method?' : 'تفضّل طريقة دفع أخرى؟') : (en ? 'Subscribe now' : 'اشترك الآن'),
+    cycle: yearly ? 'year' : 'month', reqEmail: esc(req.user ? req.user.email : ''),
+    sent: req.query.sent ? `<p class="notice" style="margin:0;background:#ecfdf5;border-color:#a7f3d0;color:#065f46">${en ? 'Request received. We will email you the payment details within a few hours.' : 'وصلنا طلبك. نرسل لك تفاصيل الدفع على بريدك خلال ساعات.'}</p>` : '',
+    active: activeNote,
   }));
 });
 // Launch offer (30% off 3 months) stays open until 10 paid subscriptions exist.
@@ -517,6 +527,22 @@ async function paypalToken() {
     headers: { Authorization: 'Basic ' + Buffer.from(env.PAYPAL_CLIENT_ID + ':' + env.PAYPAL_CLIENT_SECRET).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' } });
   return { host, token: (await r.json()).access_token };
 }
+app.post('/order-request', async (req, res) => {
+  const key = PLANS[req.body.plan] ? req.body.plan : 'growth';
+  const en = req.body.lang === 'en';
+  const email = String(req.body.email || '').trim().toLowerCase().slice(0, 160);
+  const methods = { paypal: 'PayPal invoice', usdt: 'USDT', vodafone: 'Vodafone Cash', instapay: 'InstaPay' };
+  const method = methods[req.body.method] ? req.body.method : 'paypal';
+  const back = `/subscribe?plan=${key}${req.body.cycle === 'year' ? '&cycle=year' : ''}${en ? '&lang=en' : ''}`;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || limited('o:' + req.ip, 5, 3600e3)) return res.redirect(back);
+  await q(`insert into leads(email,source) values($1,$2) on conflict (email) do update set source=left(coalesce(leads.source,'') || ' > ' || excluded.source, 200)`, [email, `order:${key}:${method}`]);
+  const label = `${PLANS[key].name} (${req.body.cycle === 'year' ? 'سنوي' : PLANS[key].kind === 'sub' ? 'شهري' : 'مرة واحدة'}) — ${methods[method]}`;
+  if (env.ADMIN_EMAIL) sendMail(env.ADMIN_EMAIL, `طلب اشتراك جديد: ${label}`, mailShell(`<p>طلب اشتراك يدوي:</p><p><b>${esc(email)}</b><br>${esc(label)}</p><p>بعد استلام الدفع فعّله من <a href="${BASE}/admin/clients">لوحة العملاء</a>.</p>`)).catch((e) => console.error('order mail', e.message));
+  sendMail(email, en ? 'Mawthoq AI — we received your request' : 'موثوق AI — وصلنا طلب اشتراكك', (en ? mailShellEn : mailShell)(en
+    ? `<p>Thanks! We received your request for the ${esc(PLANS[key].name)} plan (${methods[method]}). We will email you the payment details within a few hours. Once paid, your dashboard is activated the same day.</p>`
+    : `<p>شكرًا لك! وصلنا طلبك لباقة ${esc(PLANS[key].name)} عبر ${methods[method]}. نرسل لك تفاصيل الدفع خلال ساعات، وبعد الدفع تُفعَّل لوحتك في اليوم نفسه.</p>`)).catch((e) => console.error('order ack', e.message));
+  res.redirect(back + '&sent=1');
+});
 app.post('/api/paypal/order', async (req, res) => {
   const { host, token } = await paypalToken();
   const r = await fetch(host + '/v2/checkout/orders', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
@@ -587,9 +613,16 @@ app.get('/admin/clients', needUser, async (req, res, next) => {
       (select count(*)::int from articles a where a.user_id=u.id and a.status='published' and a.published_at>=date_trunc('month',now())) pub
     from subscriptions s join users u on u.id=s.user_id left join profiles p on p.user_id=u.id
     where s.status in ('active','paid') order by s.created_at desc limit 200`)).rows;
+  const pend = (await q(`select l.email, l.source, l.created_at from leads l
+    where l.source like '%order:%' and not exists (select 1 from users u join subscriptions s on s.user_id=u.id where u.email=l.email and s.status in ('active','paid'))
+    order by l.created_at desc limit 50`)).rows;
+  const pendHtml = pend.length ? `<div class="card" style="overflow-x:auto"><h2 class="h2-sm" style="padding:20px 20px 0">طلبات دفع تنتظر تفاصيل الدفع (${pend.length})</h2><table class="qtable"><thead><tr><th>البريد</th><th>الطلب</th></tr></thead><tbody>${pend.map((r) => {
+      const m = /order:(\w+):(\w+)/.exec(r.source) || [];
+      return `<tr><td class="lat"><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></td><td>${esc((PLANS[m[1]] || {}).name || '')} — ${esc(m[2] || '')}</td></tr>`;
+    }).join('')}</tbody></table></div>` : '';
   const list = rows.map((r) => `<tr><td class="lat">${esc(r.email)}</td><td>${esc(r.brand || '—')}</td><td>${esc((PLANS[r.plan] || {}).name || r.plan)}</td>
     <td class="lat">${r.pub}/${(PLANS[r.plan] || {}).articles || 0}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">لا عملاء مدفوعون بعد.</td></tr>';
-  res.send(page('simple', { title: 'العملاء — موثوق AI', body: `<h1 class="h1-sm">العملاء والمقالات</h1>
+  res.send(page('simple', { title: 'العملاء — موثوق AI', body: `<h1 class="h1-sm">العملاء والمقالات</h1>${pendHtml}
     <div class="card" style="overflow-x:auto"><table class="qtable"><thead><tr><th>البريد</th><th>العلامة</th><th>الباقة</th><th>منشور هذا الشهر</th></tr></thead><tbody>${list}</tbody></table></div>
     <form method="post" action="/admin/articles" class="card stack" style="padding:24px"><h2 class="h2-sm">أضف مقال ذكر لعميل</h2>
     <input class="field lat" name="email" placeholder="بريد العميل" required style="direction:ltr">

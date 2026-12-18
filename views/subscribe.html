@@ -17,12 +17,19 @@
 <div><p class="muted small" style="margin:0 0 6px">الباقة المختارة</p>
 <h1 class="h1-sm" style="margin:0">{{planName}} — <span class="lat">${{price}}</span> <span class="muted" style="font-size:18px">{{per}}</span></h1></div>
 {{{cycles}}}
+{{{sent}}}
+{{{active}}}
 {{{offer}}}
 <div {{{show}}} class="stack-sm">{{{emailField}}}<div id="pp"></div><p id="pp-msg" class="muted small" style="margin:8px 0 0">الدفع الشهري يتجدد تلقائيًا ويمكنك الإلغاء متى شئت.</p></div>
-<p class="notice" {{{notReady}}}>الدفع الإلكتروني يُفعَّل خلال ساعات. للاشتراك الآن راسلنا على <a href="mailto:ai@mawthoqpost.com">ai@mawthoqpost.com</a>.</p>
-<div style="border-top:1px solid #e2e8f0;padding-top:18px">
-<p style="margin:0 0 6px;font-weight:700">تفضّل الدفع بطريقة أخرى؟</p>
-<p class="muted" style="margin:0;line-height:1.9">نقبل <bdi>USDT</bdi>، ومن مصر فودافون كاش وإنستاباي. راسلنا على <a href="mailto:ai@mawthoqpost.com?subject={{planName}}">ai@mawthoqpost.com</a> ونرسل لك التفاصيل.</p>
+<div style="border-top:1px solid #e2e8f0;padding-top:18px" class="stack-sm">
+<p style="margin:0;font-weight:700">{{{payTitle}}}</p>
+<p class="muted small" style="margin:0;line-height:1.9">فاتورة PayPal، أو <bdi>USDT</bdi>، أو من مصر فودافون كاش وإنستاباي. نرسل لك تفاصيل الدفع على بريدك خلال ساعات.</p>
+<form method="post" action="/order-request" class="stack-sm">
+<input type="hidden" name="plan" value="{{planKey}}"><input type="hidden" name="cycle" value="{{cycle}}">
+<input class="field lat" type="email" name="email" required autocomplete="email" placeholder="name@company.com" value="{{reqEmail}}" style="direction:ltr" aria-label="بريدك">
+<select class="field" name="method" aria-label="طريقة الدفع"><option value="paypal">فاتورة PayPal</option><option value="usdt">USDT</option><option value="vodafone">فودافون كاش</option><option value="instapay">إنستاباي</option></select>
+<button class="btn" type="submit" style="width:100%">اطلب تفاصيل الدفع</button>
+</form></div>
 </div>
 </div>
 </main>
