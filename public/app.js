@@ -19,5 +19,5 @@
     .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})}).then(function(x){if(x.ok&&x.j.url){location.href=x.j.url}else{throw new Error(x.j.error||'')}})
     .catch(function(err){b.disabled=false;m.style.color='#b91c1c';m.textContent=err.message||'حدث خطأ، حاول مرة أخرى.'});});}
   var p=document.querySelector('[data-poll]');
-  if(p){setTimeout(function(){location.reload()},6000)}
+  if(p){setTimeout(function(){location.reload()},(+p.getAttribute('data-poll')||6)*1000)}
 })();

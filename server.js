@@ -11,7 +11,7 @@ const paypalSetup = require('./lib/paypal-setup');
 const env = process.env;
 const BASE = (env.BASE_URL || 'https://mawthoqai.com').replace(/\/$/, '');
 const PORT = env.PORT || 3000;
-const SECRET = env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+let SECRET = env.SESSION_SECRET || '';
 
 const pool = new Pool({
   connectionString: env.DATABASE_URL,
@@ -208,7 +208,7 @@ app.get('/r/:id', async (req, res, next) => {
     return res.send(page('simple', {
       title: T('فحص ظهور ', 'Visibility check: ') + a.brand,
       body: wrap(failed
-        ? `<div class="notice" ${a.retries < 3 ? 'data-poll' : ''}>${T('الفحص تأخر بسبب ضغط على أدوات الذكاء الاصطناعي. نعيد المحاولة تلقائيًا ونرسل النتيجة إلى بريدك فور جاهزيتها.', 'The check was delayed by load on the AI tools. We retry automatically and email you the result as soon as it is ready.')}</div>`
+        ? `<div class="notice" ${a.retries < 3 ? 'data-poll="45"' : ''}>${T('الفحص تأخر بسبب ضغط على أدوات الذكاء الاصطناعي. نعيد المحاولة تلقائيًا ونرسل النتيجة إلى بريدك فور جاهزيتها.', 'The check was delayed by load on the AI tools. We retry automatically and email you the result as soon as it is ready.')}</div>`
         : `<div class="card center-col" style="padding:48px" data-poll><span class="spinner"></span><h1 class="h1-sm">${T('نفحص ظهور', 'Checking')} ${esc(a.brand)} ${T('الآن', 'now')}</h1><p class="muted">${T('يستغرق الفحص دقيقة إلى دقيقتين. ستُحدَّث الصفحة تلقائيًا، وسنرسل النتيجة إلى بريدك أيضًا.', 'This takes one to two minutes. The page refreshes by itself, and we also email you the result.')}</p></div>`),
     }));
   }
@@ -422,15 +422,25 @@ app.post('/onboarding', needUser, async (req, res) => {
     [req.user.id, String(req.body.brand || '').slice(0, 80), String(req.body.site || '').slice(0, 200), String(req.body.niche || '').slice(0, 80),
      String(req.body.market || '').slice(0, 80), lines(req.body.competitors, 5), lines(req.body.questions, 10)]);
   notifyAdmin(`عميل حدّث خطة ظهوره: ${req.user.email} — ${String(req.body.brand || '').slice(0, 80)}`);
+  const brand = String(req.body.brand || '').trim().slice(0, 80);
+  const has = (await q(`select 1 from audits where email=$1 and (status='done' or (status='running' and created_at>now()-interval '15 minutes')) limit 1`, [req.user.email])).rows[0];
+  if (brand.length >= 2 && !has) { // first visibility check runs by itself so the dashboard is never empty
+    let site = String(req.body.site || '').trim().slice(0, 200); if (site && !/^https?:\/\//i.test(site)) site = 'https://' + site;
+    const id = crypto.randomBytes(9).toString('base64url');
+    await q('insert into audits(id,brand,email,site,lang,status,ip,niche) values($1,$2,$3,$4,$5,$6,$7,$8)',
+      [id, brand, req.user.email, site || null, (await userLang(req, res)) === 'en' ? 'en' : 'ar', 'running', req.ip, String(req.body.niche || '').slice(0, 80) || null]);
+    runAudit(id).catch((e) => console.error('audit', id, e));
+  }
   res.redirect('/app');
 });
 app.get('/app', needUser, async (req, res) => {
   const uid = req.user.id;
-  const [p, sub, arts, last] = await Promise.all([
+  const [p, sub, arts, last, run] = await Promise.all([
     q('select * from profiles where user_id=$1', [uid]),
     q(`select * from subscriptions where user_id=$1 order by created_at desc limit 1`, [uid]),
     q('select * from articles where user_id=$1 order by coalesce(published_at,created_at) desc limit 12', [uid]),
     q('select * from audits where email=$1 and status=$2 order by created_at desc limit 1', [req.user.email, 'done']),
+    q(`select id from audits where email=$1 and status='running' and created_at>now()-interval '15 minutes' limit 1`, [req.user.email]),
   ]);
   const prof = p.rows[0];
   if (!prof) return res.redirect('/onboarding');
@@ -447,7 +457,7 @@ app.get('/app', needUser, async (req, res) => {
     name: req.user.name || req.user.email, brand: prof.brand,
     planName: plan ? T(plan.name, PLAN_EN[s.plan]) : T('بدون باقة', 'No plan'),
     renew: active ? T('اشتراك نشط', 'Active') : `<a href="${T('/#pricing', '/en#pricing')}">${T('اختر باقة', 'Choose a plan')}</a>`,
-    score: r ? r.score + '%' : '—', published, target: plan && plan.articles ? plan.articles : '—',
+    score: r ? r.score + '%' : run.rows[0] ? T('جارٍ…', 'Running…') : '—', published, target: plan && plan.articles ? plan.articles : '—',
     qHits: r ? r.questions.filter((x) => Object.values(x.hits).some((v) => v === true)).length : '—', qTotal: r ? r.questions.length : '—',
     articles: arts.rows.map((a) => `<div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;font-size:15px;line-height:1.6"><span style="flex:1;min-width:0">${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>` : esc(a.title)}</span><span class="pill ${(st[a.status] || st.scheduled)[1]}" style="flex:none">${(st[a.status] || st.scheduled)[0]}</span></div>`).join('')
       || `<p class="muted" style="margin:0">${T('ستظهر هنا مقالات الذكر فور جدولتها.', 'Your mention articles appear here once scheduled.')}</p>`,
@@ -604,6 +614,14 @@ const SETTING_KEYS = [
 async function loadSettings() {
   try { (await q('select key,value from settings')).rows.forEach((r) => { process.env[r.key] = r.value; }); }
   catch (e) { console.error('settings', e.message); }
+  if (!SECRET) { // keep logins and unsubscribe links valid across restarts
+    SECRET = env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+    if (!env.SESSION_SECRET) {
+      try { await q(`insert into settings(key,value) values('SESSION_SECRET',$1) on conflict (key) do nothing`, [SECRET]);
+        SECRET = (await q(`select value from settings where key='SESSION_SECRET'`)).rows[0].value; env.SESSION_SECRET = SECRET; }
+      catch (e) { console.error('secret', e.message); }
+    }
+  }
 }
 const isAdmin = (req) => req.user && env.ADMIN_EMAIL && req.user.email === env.ADMIN_EMAIL.toLowerCase();
 /* admin: clients + logging mention articles so they appear in the client's dashboard */
