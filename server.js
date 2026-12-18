@@ -164,7 +164,8 @@ app.post('/api/audit', async (req, res) => {
     const id = crypto.randomBytes(9).toString('base64url');
     await q('insert into audits(id,brand,email,site,lang,status,ip) values($1,$2,$3,$4,$5,$6,$7)',
       [id, brand, email, site || null, en ? 'en' : 'ar', 'running', req.ip]);
-    await q(`insert into leads(email,source) values($1,'audit') on conflict (email) do nothing`, [email]);
+    const src = String(req.body.src || '').replace(/[^\w.-]/g, '').slice(0, 60);
+    await q(`insert into leads(email,source) values($1,$2) on conflict (email) do nothing`, [email, 'audit' + (src ? ':' + src : '')]);
     res.json({ url: '/r/' + id });
     runAudit(id).catch((e) => console.error('audit', id, e));
   } catch (e) {
@@ -557,12 +558,14 @@ app.post('/admin/articles', needUser, async (req, res, next) => {
 });
 app.get('/admin', needUser, async (req, res, next) => {
   if (!isAdmin(req)) return next();
+  const src = (await q(`select coalesce(nullif(split_part(source,':',2),''),'مباشر') s, count(*)::int n from leads group by 1 order by 2 desc limit 6`)).rows;
   const [a, l, s] = await Promise.all([q('select count(*)::int n from audits'), q('select count(*)::int n from leads'), q(`select count(*)::int n from subscriptions where status in ('active','paid')`)]);
   const rows = SETTING_KEYS.map(([k, label]) => `<div><label class="lbl">${esc(label)} ${env[k] ? '<span class="pill yes">محفوظ</span>' : '<span class="pill no">غير مضاف</span>'}</label>
     <input class="field lat" name="${k}" autocomplete="off" placeholder="${env[k] ? 'اتركه فارغًا للإبقاء على القيمة الحالية' : 'الصق القيمة هنا'}" style="direction:ltr"></div>`).join('');
   res.send(page('simple', { title: 'إعدادات موثوق AI', body: `<h1 class="h1-sm">إعدادات الموقع</h1>
     ${paypalStatus ? `<p class="notice">${esc(paypalStatus)}</p>` : ''}<p class="muted small">خطط الاشتراك (شهري، عرض الإطلاق، سنوي) والـ Webhook تُنشأ تلقائيًا بعد حفظ مفتاحَي PayPal.</p>
     <p><a href="/admin/clients">العملاء ومقالات الذكر ←</a></p>
+    <p class="muted small">مصادر العملاء المحتملين: ${src.map((r) => `${esc(r.s)} <span class="lat">${r.n}</span>`).join(' · ') || '—'}</p>
     <p class="muted">فحوص: <span class="lat">${a.rows[0].n}</span> · عملاء محتملون: <span class="lat">${l.rows[0].n}</span> · مدفوعات: <span class="lat">${s.rows[0].n}</span></p>
     <form method="post" action="/admin" class="card stack" style="padding:28px">${rows}<button class="btn" type="submit">حفظ</button></form>` }));
 });
