@@ -639,6 +639,7 @@ function notifyAdmin(text) { if (env.ADMIN_EMAIL) sendMail(env.ADMIN_EMAIL, text
 
 /* ---------- admin settings (keys are pasted here by the owner, never in code) ---------- */
 const SETTING_KEYS = [
+  ['ANTHROPIC_API_KEY', 'مفتاح Claude API (رصيد Ultra المجاني — يُستخدم أولًا، وعند نفاده يتحول تلقائيًا إلى Gemini)'],
   ['GEMINI_API_KEY', 'مفتاح Gemini (من Google AI Studio)'],
   ['RESEND_API_KEY', 'مفتاح Resend (لإرسال البريد من ai@mawthoqpost.com)'],
   ['PAYPAL_CLIENT_ID', 'PayPal Client ID'], ['PAYPAL_CLIENT_SECRET', 'PayPal Secret'],
