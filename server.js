@@ -350,12 +350,13 @@ app.post('/login', async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const next = safeNext(req.body.next);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || limited('l:' + req.ip, 6, 3600e3))
-    return res.send(page(pubLang(req, res) === 'en' ? 'login-en' : 'login', { next: esc(next), google: env.GOOGLE_CLIENT_ID ? '' : 'style="display:none"', msg: `<div class="notice">${pubLang(req, res) === 'en' ? 'Enter a valid email and try again.' : 'اكتب بريدًا صحيحًا وحاول مرة أخرى.'}</div>` }));
+    return res.send(page(pubLang(req, res) === 'en' ? 'login-en' : 'login', { title: pubLang(req, res) === 'en' ? 'Log in — Mawthoq AI' : 'الدخول إلى لوحتك — موثوق AI', next: esc(next), google: env.GOOGLE_CLIENT_ID ? '' : 'style="display:none"', msg: `<div class="notice">${pubLang(req, res) === 'en' ? 'Enter a valid email and try again.' : 'اكتب بريدًا صحيحًا وحاول مرة أخرى.'}</div>` }));
   await sendLoginLink(email, next);
   const enL = pubLang(req, res) === 'en';
-  res.send(page('simple', { title: enL ? 'Check your email' : 'تحقق من بريدك', body: enL
-    ? '<div class="card center-col" style="padding:48px" dir="ltr"><h1 class="h1-sm">We sent the login link to your email</h1><p class="muted">Open it and click the button. Not there? Check your spam folder.</p></div>'
-    : `<div class="card center-col" style="padding:48px"><h1 class="h1-sm">أرسلنا رابط الدخول إلى بريدك</h1><p class="muted">افتح الرسالة واضغط «ادخل إلى لوحتك». إن لم تجدها فراجع مجلد الرسائل غير المرغوبة.</p></div>` }));
+  const mailIcon = '<div style="width:56px;height:56px;border-radius:16px;background:#eff4ff;display:flex;align-items:center;justify-content:center;margin:0 auto 8px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></div>';
+  res.send(page('simple', { title: enL ? 'Check your email — Mawthoq AI' : 'تحقق من بريدك — موثوق AI', body: enL
+    ? `<div class="card center-col" style="padding:48px" dir="ltr" lang="en">${mailIcon}<h1 class="h1-sm">Check your email</h1><p class="muted">We sent a login link to <b class="lat" style="color:#020817">${esc(email)}</b>. It works once, for 24 hours. Not there in a minute? Check spam or promotions.</p><a class="small" href="/login?lang=en">Use a different email</a></div>`
+    : `<div class="card center-col" style="padding:48px">${mailIcon}<h1 class="h1-sm">تحقق من بريدك</h1><p class="muted">أرسلنا رابط الدخول إلى <b class="lat" style="color:#020817;direction:ltr;unicode-bidi:isolate">${esc(email)}</b>. يعمل مرة واحدة ولمدة 24 ساعة. لم يصل خلال دقيقة؟ راجع الرسائل غير المرغوبة أو العروض.</p><a class="small" href="/login">استخدم بريدًا آخر</a></div>` }));
 });
 async function sendLoginLink(email, next) {
   const token = crypto.randomBytes(24).toString('base64url');
@@ -744,9 +745,9 @@ app.post('/admin', needUser, async (req, res, next) => {
 app.get('/thanks', (req, res) => {
   const enT = pubLang(req, res) === 'en';
   if (req.user) return res.redirect('/onboarding');
-  res.send(page('simple', { title: enT ? 'Payment received' : 'تم الدفع', body: enT
-    ? '<div class="card center-col" style="padding:48px" dir="ltr"><h1 class="h1-sm">Thank you, payment received</h1><p class="muted">We emailed your dashboard link. Open it to set your questions and competitors; your first article starts within a week.</p></div>'
-    : '<div class="card center-col" style="padding:48px"><h1 class="h1-sm">شكرًا، تم الدفع بنجاح</h1><p class="muted">أرسلنا رابط لوحتك إلى بريدك. افتحه لتحديد أسئلتك ومنافسيك، ونبدأ أول مقال خلال أسبوع.</p></div>' }));
+  res.send(page('simple', { title: enT ? 'Payment received — Mawthoq AI' : 'تم الدفع — موثوق AI', body: enT
+    ? '<div class="card" style="padding:40px" dir="ltr" lang="en"><ol class="steps"><li class="done">Subscribe</li><li class="cur">Visibility plan</li><li>First report</li></ol><h1 class="h1-sm">Thank you, payment received</h1><p class="muted">Here is what happens next:</p><ul class="feat" style="color:#334155"><li>Open the email we just sent and click the dashboard link.</li><li>Set your 10 questions and competitors (2 minutes).</li><li>Your first mention article goes live within a week.</li></ul><p class="muted small" style="margin-top:16px">No email? Check spam, or <a href="/login?lang=en">request a new link</a>.</p></div>'
+    : '<div class="card" style="padding:40px"><ol class="steps"><li class="done">الاشتراك</li><li class="cur">خطة الظهور</li><li>أول تقرير</li></ol><h1 class="h1-sm">شكرًا، تم الدفع بنجاح</h1><p class="muted">الخطوات التالية:</p><ul class="feat" style="color:#334155"><li>افتح الرسالة التي أرسلناها الآن واضغط رابط لوحتك.</li><li>حدّد أسئلتك العشرة ومنافسيك (دقيقتان).</li><li>يُنشر أول مقال ذكر خلال أسبوع.</li></ul><p class="muted small" style="margin-top:16px">لم تصلك الرسالة؟ راجع الرسائل غير المرغوبة أو <a href="/login">اطلب رابطًا جديدًا</a>.</p></div>' }));
 });
 async function blogIndex(req, res, en) {
   const posts = (await q(`select slug,title,excerpt,lang,published_at from posts where published_at<=now() and lang=$1 order by published_at desc limit 50`, [en ? 'en' : 'ar'])).rows;

@@ -29,4 +29,8 @@
     ms.addEventListener('click',function(){setTimeout(function(){var b=document.getElementById('brand');if(b)b.focus({preventScroll:true})},450)});
   }
   if(window.matchMedia&&matchMedia('(max-width:760px)').matches){var fq=document.querySelectorAll('.faq-item');for(var k=1;k<fq.length;k++)fq[k].removeAttribute('open')}
+  var qa=document.querySelector('textarea[data-max]'),qc=document.querySelector('.q-count');
+  if(qa&&qc){var en2=document.documentElement.lang==='en',mx=+qa.getAttribute('data-max');
+    var qu=function(){var n=qa.value.split('\n').filter(function(x){return x.trim()}).length;qc.textContent=en2?(n+' of '+mx+' questions'+(n>mx?' — only the first '+mx+' are saved':'')):(n+' من '+mx+' أسئلة'+(n>mx?' — نحفظ أول '+mx+' فقط':''));qc.classList.toggle('over',n>mx)};
+    qa.addEventListener('input',qu);qu();}
 })();

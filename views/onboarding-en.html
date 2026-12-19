@@ -7,28 +7,32 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/app.css?v=20261219e">
+<link rel="stylesheet" href="/app.css?v=20261219f">
 </head>
 <body class="bg-soft">
 <header class="topbar"><div class="wrap row-between"><a href="/" class="logo"><img src="/brand/mawthoqai-logo.svg" alt="Mawthoq AI" width="148" height="41" style="display:block;height:48px;width:auto"></a><a href="/app" class="small">My dashboard</a></div></header>
 <main class="wrap" style="padding-top:48px;padding-bottom:80px;max-width:760px">
-<div class="row-gap" style="gap:8px;margin-bottom:12px"><div style="flex:1;height:6px;border-radius:3px;background:#2563eb"></div><div style="flex:1;height:6px;border-radius:3px;background:#2563eb"></div><div style="flex:1;height:6px;border-radius:3px;background:#e2e8f0"></div></div>
+<ol class="steps"><li class="done">Subscribe</li><li class="cur">Visibility plan</li><li>First report</li></ol>
 <h1 class="h1-sm">Let's set up your visibility plan</h1>
 <p class="lead" style="margin-bottom:28px">We build your first month's articles on these answers. You can edit them from your dashboard anytime.</p>
 <form method="post" action="/onboarding" class="card stack" style="padding:28px">
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">
-<div><label class="lbl">Brand name</label><input class="field" name="brand" required value="{{brand}}"></div>
-<div><label class="lbl">Website</label><input class="field lat" name="site" type="url" placeholder="https://" style="direction:ltr" value="{{site}}"></div>
-<div><label class="lbl">Industry</label><input class="field" name="niche" placeholder="e.g. dental clinics" value="{{niche}}"></div>
-<div><label class="lbl">Target market</label><input class="field" name="market" placeholder="e.g. Saudi Arabia · Riyadh" value="{{market}}"></div>
+<div><label class="lbl" for="ob-brand">Brand name</label><input id="ob-brand" class="field" name="brand" required value="{{brand}}"></div>
+<div><label class="lbl" for="ob-site">Website</label><input id="ob-site" class="field lat" name="site" type="url" placeholder="https://" style="direction:ltr" value="{{site}}"></div>
+<div><label class="lbl" for="ob-niche">Industry</label><input id="ob-niche" class="field" name="niche" placeholder="e.g. dental clinics" value="{{niche}}"></div>
+<div><label class="lbl" for="ob-market">Target market</label><input id="ob-market" class="field" name="market" placeholder="e.g. Saudi Arabia · Riyadh" value="{{market}}"></div>
 </div>
-<div><label class="lbl">Main competitors <span class="muted" style="font-weight:400">(one per line)</span></label><textarea class="field" name="competitors" rows="3">{{competitors}}</textarea></div>
-<div><label class="lbl">Questions you want your name to answer <span class="muted" style="font-weight:400">(up to 10, one per line)</span></label>
+<div><label class="lbl" for="ob-competitors">Main competitors <span class="muted" style="font-weight:400">(one per line)</span></label><textarea id="ob-competitors" class="field" name="competitors" rows="3" placeholder="e.g.
+Derma Clinics
+Modern Dental Complex">{{competitors}}</textarea></div>
+<div><label class="lbl" for="ob-questions">Questions you want your name to answer <span class="muted" style="font-weight:400">(up to 10, one per line)</span></label>
 {{{hint}}}
-<textarea class="field" name="questions" rows="8">{{questions}}</textarea></div>
-<div class="row-between"><a href="/app?skip=1" class="muted">Later</a><button class="btn" type="submit">Save and continue</button></div>
+<textarea id="ob-questions" class="field" name="questions" rows="8" data-max="10" placeholder="e.g.
+What is the best dental clinic in Riyadh?
+Where can I get affordable clear aligners?">{{questions}}</textarea><p class="muted small q-count" style="margin:6px 0 0"></p></div>
+<div class="row-between"><a href="/app?skip=1" class="muted">Finish later</a><button class="btn" type="submit">Save and continue</button></div>
 </form>
 </main>
-<script src="/app.js?v=20261219e" defer></script>
+<script src="/app.js?v=20261219f" defer></script>
 </body>
 </html>

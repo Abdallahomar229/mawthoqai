@@ -128,3 +128,16 @@ ul.feat li::before{content:"";position:absolute;inset-inline-start:0;top:5px;wid
   .kpis p.muted.small{font-size:12px!important;line-height:1.5;margin-bottom:6px!important}
   .kpis [style*="font-size:32px"]{font-size:22px!important}
 }
+
+.steps{list-style:none;margin:0 0 20px;padding:0;display:flex;gap:8px;counter-reset:st}
+.steps li{flex:1;counter-increment:st;font-size:13px;font-weight:700;color:#94a3b8;padding-top:12px;border-top:4px solid #e2e8f0;border-radius:2px}
+.steps li::before{content:counter(st) ". "}
+.steps li.done{color:#047857;border-color:#10b981}
+.steps li.done::before{content:"✓ "}
+.steps li.cur{color:#1d4ed8;border-color:#2563eb}
+.gbtn{transition:border-color .15s,background .15s}
+.gbtn:hover{border-color:#93b4ff;background:#f8faff}
+.or-line{display:flex;align-items:center;gap:12px;margin:18px 0;color:#94a3b8;font-size:13px}
+.or-line::before,.or-line::after{content:"";flex:1;height:1px;background:#e2e8f0}
+.q-count.over{color:#b91c1c!important;font-weight:700}
+textarea.field{line-height:1.8;padding-top:10px;padding-bottom:10px}
