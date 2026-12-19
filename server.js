@@ -75,6 +75,21 @@ app.use(async (req, res, next) => {
       req.user = r.rows[0] || null; req.sid = sid;
     } catch (e) { console.error(e.message); }
   }
+  if (req.user) {
+    // Signed-in visitors: public pages show «لوحتي / Dashboard» instead of «دخول / Log in», and are never cached.
+    res.set('Cache-Control', 'private, no-store'); res.vary('Cookie');
+    const send = res.send.bind(res);
+    res.send = (body) => {
+      if (typeof body === 'string' && body.startsWith('<!doctype')) {
+        body = body
+          .replace(/<a ([^>]*)href="\/login\?lang=ar"([^>]*)>دخول<\/a>/g, '<a $1href="/app"$2>لوحتي</a>')
+          .replace(/<a ([^>]*)href="\/login\?lang=en"([^>]*)>Log in<\/a>/g, '<a $1href="/app?lang=en"$2>Dashboard</a>')
+          .replace(/<a href="\/app" class="topnav-cta">دخول<\/a>/g, '<a href="/app" class="topnav-cta">لوحتي</a>')
+          .replace(/<a href="\/app" class="topnav-cta">Log in<\/a>/g, '<a href="/app?lang=en" class="topnav-cta">Dashboard</a>');
+      }
+      return send(body);
+    };
+  }
   next();
 });
 const needUser = (req, res, next) => req.user ? next() : res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
@@ -343,7 +358,7 @@ function pubLang(req, res) {
 }
 
 /* ---------- auth ---------- */
-app.get('/login', (req, res) => res.send(page(pubLang(req, res) === 'en' ? 'login-en' : 'login', {
+app.get('/login', (req, res) => req.user ? res.redirect(safeNext(req.query.next)) : res.send(page(pubLang(req, res) === 'en' ? 'login-en' : 'login', {
   title: pubLang(req, res) === 'en' ? 'Log in — Mawthoq AI' : 'الدخول إلى لوحتك — موثوق AI', next: esc(String(req.query.next || '/app')), google: env.GOOGLE_CLIENT_ID ? '' : 'style="display:none"', msg: '',
 })));
 app.post('/login', async (req, res) => {
