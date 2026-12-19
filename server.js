@@ -214,6 +214,7 @@ app.get('/r/:id', async (req, res, next) => {
     }));
   }
   const r = a.result;
+  if (en) r.engines = r.engines.map((e) => ({ ...e, label: String(e.label).replace('بحث جوجل', 'Google Search') }));
   const pill = (v) => v === true ? `<span class="pill yes">${T('ذُكرت', 'Mentioned')}</span>` : v === false ? `<span class="pill no">${T('لم تُذكر', 'Not mentioned')}</span>` : `<span class="pill off">${T('لم يُفحص', 'Not checked')}</span>`;
   const top = r.competitors[0];
   res.send(page(en ? 'result-en' : 'result', {
@@ -234,7 +235,7 @@ app.get('/r/:id', async (req, res, next) => {
       const comp = top ? `<a style="${btn}" href="${en ? '/en' : '/'}?brand=${encodeURIComponent(top.name)}#audit-form">${T('افحص', 'Check')} ${esc(top.name)}</a>` : '';
       const refine = `<details style="margin-top:14px;font-size:14px;text-align:start"><summary style="cursor:pointer;color:#5c6b80">${T('الأسئلة لا تخص مجالك؟ صحّحه وأعد الفحص', 'Questions off-topic? Set your industry and re-check')}</summary>
         <form class="refine" data-brand="${esc(a.brand)}" data-email="${esc(a.email)}" data-site="${esc(a.site || '')}" data-lang="${en ? 'en' : 'ar'}" style="display:flex;gap:8px;margin-top:10px">
-        <input name="niche" required maxlength="80" class="field" style="flex:1;height:42px" placeholder="${T('مثال: عيادات أسنان في الرياض', 'e.g. dental clinics in Riyadh')}">
+        <input name="niche" required maxlength="80" aria-label="${T('مجال نشاطك', 'Your industry')}" class="field" style="flex:1;height:42px" placeholder="${T('مثال: عيادات أسنان في الرياض', 'e.g. dental clinics in Riyadh')}">
         <button class="btn" type="submit" style="padding:9px 14px;font-size:14px">${T('أعد الفحص', 'Re-check')}</button></form><p class="refine-msg muted small" style="margin:6px 0 0"></p></details>`;
       return refine + `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px">${comp}<a style="${btn}" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">${T('شارك عبر واتساب', 'Share on WhatsApp')}</a></div>`;
     })(),
@@ -363,7 +364,7 @@ async function userFor(email, name) {
 }
 app.get('/auth/magic', async (req, res) => {
   const r = await q('update login_tokens set used_at=now() where token=$1 and used_at is null and expires_at>now() returning *', [String(req.query.t || '')]);
-  if (!r.rows[0]) return res.send(page('simple', { title: 'انتهى الرابط', body: '<div class="notice">انتهت صلاحية رابط الدخول. <a href="/login">اطلب رابطًا جديدًا</a>.</div>' }));
+  if (!r.rows[0]) return res.send(page('simple', { title: 'انتهى رابط الدخول — موثوق AI', body: `<div class="card center-col" style="padding:48px"><h1 class="h1-sm">انتهت صلاحية رابط الدخول</h1><p class="muted">الرابط يعمل مرة واحدة ولمدة 24 ساعة. اطلب رابطًا جديدًا وسيصلك خلال دقيقة.</p><a class="btn" href="/login">اطلب رابطًا جديدًا</a><p class="muted small" dir="ltr" lang="en" style="margin-top:20px">This login link has expired. <a href="/login?lang=en">Request a new one</a>.</p></div>` }));
   const u = await userFor(r.rows[0].email);
   await startSession(res, u.id);
   res.redirect(r.rows[0].next || '/app');
@@ -414,6 +415,8 @@ app.get('/onboarding', needUser, async (req, res) => {
     title: en ? 'Your visibility plan — Mawthoq AI' : 'خطة ظهورك — موثوق AI',
     brand: p.brand || (last && last.brand) || '', site: p.site || (last && last.site) || '', niche: p.niche || '', market: p.market || '',
     competitors: comps.join('\n'), questions: qs.join('\n'),
+    hint: qs.length || comps.length ? `<p class="muted small" style="margin:0 0 10px">${en ? 'We suggested questions and competitors from your check. Edit them, or leave them and we will complete them.' : 'اقترحنا الأسئلة والمنافسين من نتيجة فحصك. عدّل ما تريد، أو اتركها لنكملها نحن.'}</p>`
+      : `<p class="muted small" style="margin:0 0 10px">${en ? 'Not sure yet? Leave it empty and our team will suggest them after reviewing your market.' : 'لست متأكدًا؟ اتركها فارغة وسيقترحها فريقنا بعد دراسة سوقك.'}</p>`,
   }));
 });
 app.post('/onboarding', needUser, async (req, res) => {
@@ -443,7 +446,12 @@ app.get('/app', needUser, async (req, res) => {
     q('select * from audits where email=$1 and status=$2 order by created_at desc limit 1', [req.user.email, 'done']),
     q(`select id from audits where email=$1 and status='running' and created_at>now()-interval '15 minutes' limit 1`, [req.user.email]),
   ]);
-  const prof = p.rows[0];
+  let prof = p.rows[0];
+  if (!prof && req.query.skip === '1') { // «Later» on onboarding: open the dashboard instead of looping back to the form
+    const lb = last.rows[0];
+    prof = (await q(`insert into profiles(user_id,brand,site,updated_at) values($1,$2,$3,now()) on conflict (user_id) do update set updated_at=now() returning *`,
+      [uid, lb ? lb.brand : null, lb ? lb.site : null])).rows[0];
+  }
   if (!prof) return res.redirect('/onboarding');
   const s = sub.rows[0];
   const plan = s && PLANS[s.plan];
@@ -455,7 +463,7 @@ app.get('/app', needUser, async (req, res) => {
   const r = last.rows[0] && last.rows[0].result;
   const active = s && ['active', 'paid'].includes(s.status);
   res.send(page(en ? 'dashboard-en' : 'dashboard', {
-    name: req.user.name || req.user.email, brand: prof.brand,
+    name: req.user.name || req.user.email, brand: prof.brand || T('علامتك', 'your brand'),
     planName: plan ? T(plan.name, PLAN_EN[s.plan]) : T('بدون باقة', 'No plan'),
     renew: active ? T('اشتراك نشط', 'Active') : `<a href="${T('/#pricing', '/en#pricing')}">${T('اختر باقة', 'Choose a plan')}</a>`,
     score: r ? r.score + '%' : run.rows[0] ? T('جارٍ…', 'Running…') : '—', published, target: plan && plan.articles ? plan.articles : '—',
@@ -464,7 +472,7 @@ app.get('/app', needUser, async (req, res) => {
       || `<p class="muted" style="margin:0">${T('ستظهر هنا مقالات الذكر فور جدولتها.', 'Your mention articles appear here once scheduled.')}</p>`,
     questions: (prof.questions || []).map((x, i) => `<div class="row-between" style="font-size:15px;padding:10px 0;border-top:1px solid #f1f5f9"><span><span class="lat muted">${i + 1}.</span> ${esc(x)}</span></div>`).join('')
       || `<p class="muted">${T('لم تحدد أسئلتك بعد.', 'You have not set your questions yet.')} <a href="/onboarding">${T('حددها الآن', 'Set them now')}</a></p>`,
-    upsell: active ? '' : `<div class="notice">${T('ابدأ باقة شهرية لننشر مقالات الذكر ونقيس ظهورك كل شهر.', 'Start a monthly plan so we publish mention articles and measure your visibility every month.')} <a href="/subscribe?plan=growth">${T('ابدأ باقة نمو', 'Start Growth')}</a></div>`,
+    upsell: (!r && !run.rows[0] ? `<div class="notice">${T('لم نفحص ظهورك بعد.', 'We have not checked your visibility yet.')} <a href="${T('/#audit', '/en#audit')}">${T('ابدأ فحصك المجاني الآن', 'Run your free check now')}</a></div>` : '') + (active ? '' : `<div class="notice">${T('ابدأ باقة شهرية لننشر مقالات الذكر ونقيس ظهورك كل شهر.', 'Start a monthly plan so we publish mention articles and measure your visibility every month.')} <a href="/subscribe?plan=growth">${T('ابدأ باقة نمو', 'Start Growth')}</a></div>`),
   }));
 });
 
@@ -749,17 +757,29 @@ app.get('/blog/:slug', async (req, res, next) => {
 for (const [route, file] of [['/terms', 'terms'], ['/privacy', 'privacy'], ['/refund', 'refund']]) {
   app.get(route, (req, res) => res.send(page('legal', { title: { terms: 'الشروط والأحكام', privacy: 'سياسة الخصوصية', refund: 'سياسة الاسترداد' }[file], body: fs.readFileSync(path.join(__dirname, 'content', file + '.html'), 'utf8') })));
 }
+for (const file of ['terms', 'privacy', 'refund']) {
+  app.get('/en/' + file, (req, res) => {
+    const html = page('legal', { title: { terms: 'Terms of Service', privacy: 'Privacy Policy', refund: 'Refund Policy' }[file], body: fs.readFileSync(path.join(__dirname, 'content', file + '-en.html'), 'utf8') });
+    res.send(html.replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">').replace(' — موثوق AI</title>', ' — Mawthoq AI</title>').replace('<a href="/" class="logo">', '<a href="/en" class="logo">')
+      .replace(/<nav class="topnav">[\s\S]*?<\/nav>/, '<nav class="topnav"><a href="/en#pricing">Pricing</a><a href="/en/blog">Blog</a><a href="/app" class="topnav-cta">Log in</a></nav>'));
+  });
+}
 app.get('/robots.txt', (req, res) => res.type('text').send(`User-agent: *\nAllow: /\nDisallow: /r/\nDisallow: /app\nSitemap: ${BASE}/sitemap.xml\n`));
 app.get('/sitemap.xml', async (req, res) => {
   const posts = (await q(`select slug,published_at from posts where published_at<=now()`)).rows;
-  const urls = ['/', '/en', '/blog', '/en/blog', '/terms', '/privacy', '/refund'].map((u) => `<url><loc>${BASE}${u}</loc></url>`)
+  const urls = ['/', '/en', '/blog', '/en/blog', '/terms', '/privacy', '/refund', '/en/terms', '/en/privacy', '/en/refund'].map((u) => `<url><loc>${BASE}${u}</loc></url>`)
     .concat(posts.map((p) => `<url><loc>${BASE}/blog/${p.slug}</loc><lastmod>${p.published_at.toISOString().slice(0, 10)}</lastmod></url>`));
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`);
 });
 app.get('/llms.txt', (req, res) => res.type('text').send(fs.readFileSync(path.join(__dirname, 'content', 'llms.txt'), 'utf8')));
 app.get('/healthz', async (req, res) => { try { await q('select 1'); res.send('ok'); } catch { res.status(500).send('db'); } });
 
-app.use((req, res) => res.status(404).send(page('simple', { title: 'الصفحة غير موجودة', body: '<div class="card center-col" style="padding:48px"><h1 class="h1-sm">الصفحة غير موجودة</h1><a class="btn" href="/">العودة للرئيسية</a></div>' })));
+app.use((req, res) => {
+  const en = req.path.startsWith('/en/') || cookies(req).mai_lang === 'en';
+  res.status(404).send(page('simple', en
+    ? { title: 'Page not found — Mawthoq AI', body: '<div class="card center-col" dir="ltr" lang="en" style="padding:48px"><h1 class="h1-sm">Page not found</h1><p class="muted">The link may be old or mistyped.</p><a class="btn" href="/en">Back to home</a> <a href="/en/blog" style="margin-top:12px;display:inline-block">Read the blog</a></div>' }
+    : { title: 'الصفحة غير موجودة — موثوق AI', body: '<div class="card center-col" style="padding:48px"><h1 class="h1-sm">الصفحة غير موجودة</h1><p class="muted">ربما تغيّر الرابط أو كُتب بشكل خاطئ.</p><a class="btn" href="/">العودة للرئيسية</a> <a href="/blog" style="margin-top:12px;display:inline-block">اقرأ المدونة</a></div>' }));
+});
 
 /* retry failed/stuck audits every 10 minutes */
 setInterval(async () => {

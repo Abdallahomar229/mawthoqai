@@ -24,9 +24,9 @@
 </div>
 <div><label class="lbl">أهم المنافسين <span class="muted" style="font-weight:400">(كل منافس في سطر)</span></label><textarea class="field" name="competitors" rows="3">{{competitors}}</textarea></div>
 <div><label class="lbl">الأسئلة التي تريد أن يكون اسمك إجابتها <span class="muted" style="font-weight:400">(حتى 10، كل سؤال في سطر)</span></label>
-<p class="muted small" style="margin:0 0 10px">اقترحنا الأسئلة والمنافسين من نتيجة فحصك. عدّل ما تريد، أو اتركها لنكملها نحن.</p>
+{{{hint}}}
 <textarea class="field" name="questions" rows="8">{{questions}}</textarea></div>
-<div class="row-between"><a href="/app" class="muted">لاحقًا</a><button class="btn" type="submit">حفظ والمتابعة</button></div>
+<div class="row-between"><a href="/app?skip=1" class="muted">لاحقًا</a><button class="btn" type="submit">حفظ والمتابعة</button></div>
 </form>
 </main>
 <script src="/app.js" defer></script>

@@ -24,9 +24,9 @@
 </div>
 <div><label class="lbl">Main competitors <span class="muted" style="font-weight:400">(one per line)</span></label><textarea class="field" name="competitors" rows="3">{{competitors}}</textarea></div>
 <div><label class="lbl">Questions you want your name to answer <span class="muted" style="font-weight:400">(up to 10, one per line)</span></label>
-<p class="muted small" style="margin:0 0 10px">We suggested questions and competitors from your check. Edit them, or leave them and we will complete them.</p>
+{{{hint}}}
 <textarea class="field" name="questions" rows="8">{{questions}}</textarea></div>
-<div class="row-between"><a href="/app" class="muted">Later</a><button class="btn" type="submit">Save and continue</button></div>
+<div class="row-between"><a href="/app?skip=1" class="muted">Later</a><button class="btn" type="submit">Save and continue</button></div>
 </form>
 </main>
 <script src="/app.js" defer></script>

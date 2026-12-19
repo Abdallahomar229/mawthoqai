@@ -17,7 +17,7 @@
   if(rf){rf.addEventListener('submit',function(e){e.preventDefault();var d=rf.dataset,m=rf.parentNode.querySelector('.refine-msg'),b=rf.querySelector('button');b.disabled=true;
     fetch('/api/audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({brand:d.brand,email:d.email,site:d.site,lang:d.lang,niche:rf.niche.value,src:'refine'})})
     .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})}).then(function(x){if(x.ok&&x.j.url){location.href=x.j.url}else{throw new Error(x.j.error||'')}})
-    .catch(function(err){b.disabled=false;m.style.color='#b91c1c';m.textContent=err.message||'حدث خطأ، حاول مرة أخرى.'});});}
+    .catch(function(err){b.disabled=false;m.style.color='#b91c1c';m.textContent=err.message||(d.lang==='en'?'Something went wrong. Try again.':'حدث خطأ، حاول مرة أخرى.')});});}
   var p=document.querySelector('[data-poll]');
   if(p){setTimeout(function(){location.reload()},(+p.getAttribute('data-poll')||6)*1000)}
 })();
