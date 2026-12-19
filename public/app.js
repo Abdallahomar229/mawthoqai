@@ -20,4 +20,12 @@
     .catch(function(err){b.disabled=false;m.style.color='#b91c1c';m.textContent=err.message||(d.lang==='en'?'Something went wrong. Try again.':'حدث خطأ، حاول مرة أخرى.')});});}
   var p=document.querySelector('[data-poll]');
   if(p){setTimeout(function(){location.reload()},(+p.getAttribute('data-poll')||6)*1000)}
+  var ms=document.getElementById('m-sticky'),hero=document.getElementById('audit-form');
+  if(ms&&hero&&'IntersectionObserver' in window){
+    var foot=document.querySelector('footer');var heroVis=true,footVis=false;
+    var upd=function(){ms.classList.toggle('on',!heroVis&&!footVis)};
+    new IntersectionObserver(function(e){heroVis=e[0].isIntersecting;upd()}).observe(hero);
+    if(foot)new IntersectionObserver(function(e){footVis=e[0].isIntersecting;upd()}).observe(foot);
+    ms.addEventListener('click',function(){setTimeout(function(){var b=document.getElementById('brand');if(b)b.focus({preventScroll:true})},450)});
+  }
 })();

@@ -511,6 +511,20 @@ app.get('/subscribe', async (req, res) => {
     cycle: yearly ? 'year' : 'month', reqEmail: esc(req.user ? req.user.email : ''),
     sent: req.query.sent ? `<p class="notice" style="margin:0;background:#ecfdf5;border-color:#a7f3d0;color:#065f46">${en ? 'Request received. We will email you the payment details within a few hours.' : 'وصلنا طلبك. نرسل لك تفاصيل الدفع على بريدك خلال ساعات.'}</p>` : '',
     active: activeNote,
+    included: (() => {
+      const F = en ? { report: ['Detailed visibility report vs your competitors', 'Questions your customers actually ask', 'A practical action plan'],
+        starter: ['4 mention articles a month on strong sites', 'Monthly visibility report', 'Client dashboard'],
+        growth: ['10 mention articles a month', 'Your site pages optimized for AI answers', 'Monthly report and dashboard'],
+        lead: ['20 mention articles a month', 'Major Gulf newspapers', 'Weekly report'] }
+        : { report: ['تقرير مفصل لظهورك مقابل منافسيك', 'الأسئلة التي يطرحها عملاؤك فعلًا', 'خطة عملية للبدء'],
+        starter: ['4 مقالات ذكر شهريًا على مواقع قوية', 'تقرير ظهور شهري', 'لوحة متابعة'],
+        growth: ['10 مقالات ذكر شهريًا', 'تحسين صفحات موقعك للإجابات', 'تقرير شهري ولوحة متابعة'],
+        lead: ['20 مقال ذكر شهريًا', 'نشر في صحف خليجية كبرى', 'تقرير أسبوعي'] };
+      const trust = en ? (plan.kind === 'sub' ? ['Cancel anytime from your dashboard', 'First article within a week'] : ['Delivered by email within 3 business days'])
+        : (plan.kind === 'sub' ? ['إلغاء في أي وقت من لوحتك', 'أول مقال خلال أسبوع'] : ['يصلك على بريدك خلال 3 أيام عمل']);
+      return `<ul class="feat" style="color:#334155">${F[key].map((x) => `<li>${x}</li>`).join('')}</ul>`
+        + `<p class="muted small trust" style="margin:0;display:flex;flex-wrap:wrap;gap:6px 18px">${trust.map((x) => `<span>${x}</span>`).join('')}</p>`;
+    })(),
   }));
 });
 // Launch offer (30% off 3 months) stays open until 10 paid subscriptions exist.

@@ -43,23 +43,23 @@ input{font-family:inherit}
 </div>
 </header>
 
-<section id="audit" style="max-width: 1200px; margin: 0 auto; padding: 88px 24px 96px; display: flex; flex-wrap: wrap; gap: 56px; align-items: center;">
-<div style="flex: 1 1 480px; min-width: 0;">
+<section id="audit" style="max-width: 1200px; margin: 0 auto; padding: 88px 24px 96px; display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-end;">
+<div style="flex: 1.35 1 520px; min-width: 0;">
 <p style="margin: 0 0 16px; color: #2563eb; font-weight: 700; font-size: 15px;">Visibility in Arabic AI answers</p>
-<h1 style="margin: 0 0 20px; font-weight: 800; font-size: 54px; line-height: 1.15; letter-spacing: -0.02em;">When your customers ask ChatGPT, does it name you?</h1>
+<h1 class="hero-h1" style="margin: 0 0 20px; font-weight: 800; font-size: 54px; line-height: 1.15; letter-spacing: -0.02em;">When your customers ask ChatGPT, does it name you?</h1>
 <p style="margin: 0 0 32px; font-size: 19px; line-height: 1.7; color: #5c6b80;">We measure how your brand shows up in ChatGPT, Gemini and Google AI answers across the Arab world, then raise it with articles on strong Arabic sites those answers rely on.</p>
 <form id="audit-form" method="post" action="/api/audit" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; max-width: 520px;">
 <label for="brand" style="font-size: 14px; font-weight: 700;">Brand name</label>
-<input id="brand" name="brand" required maxlength="80" type="text" placeholder="e.g. Elite Dental Clinics" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px;">
+<input id="brand" name="brand" required maxlength="80" type="text" placeholder="e.g. Elite Dental Clinics" class="hero-in" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px;">
 <label for="site" style="font-size: 14px; font-weight: 700;">Website <span style="font-weight:400;color:#5c6b80">(optional)</span></label>
-<input id="site" name="site" type="url" placeholder="https://" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px;">
+<input id="site" name="site" type="url" placeholder="https://" class="hero-in" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px;">
 <label for="email" style="font-size: 14px; font-weight: 700;">Email for your report</label>
-<input id="email" name="email" required type="email" placeholder="name@company.com" class="lat" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px; text-align: left;">
+<input id="email" name="email" required type="email" placeholder="name@company.com" class="lat hero-in" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px; text-align: left;">
 <button type="submit" style="height: 52px; border: 0; border-radius: 10px; background: #2563eb; color: #ffffff; font-family: inherit; font-weight: 800; font-size: 17px; cursor: pointer;">Check my visibility</button>
-<p id="audit-msg" style="margin: 0; font-size: 13px; color: #5c6b80;">A report in minutes from Gemini answers: you vs. your competitors, no card needed. The monthly subscriber report also covers ChatGPT.</p>
+<p id="audit-msg" style="margin: 0; font-size: 13px; line-height: 1.75; color: #5c6b80;">A report in minutes from Gemini answers: you vs. your competitors, no card needed. The monthly subscriber report also covers ChatGPT.</p>
 </form>
 </div>
-<div style="flex: 1 1 420px; min-width: 0; background: #f5f7fa; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
+<div style="flex: 1 1 380px; min-width: 0; background: #f5f7fa; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
 <div style="display: flex; justify-content: space-between; align-items: center;">
 <span style="font-weight: 800; font-size: 17px;">Visibility report</span>
 <span style="font-size: 12px; color: #5c6b80; background: #ffffff; padding: 4px 10px; border-radius: 999px;">Illustrative example</span>
@@ -109,8 +109,8 @@ input{font-family:inherit}
 <section id="pricing" style="background: #0d1030; color: #f1f5f9; padding: 96px 24px;">
 <div style="max-width: 1200px; margin: 0 auto;">
 <h2 style="margin: 0 0 12px; font-weight: 800; font-size: 36px; text-align: center; color: #ffffff;">Pricing</h2>
-<p style="margin: 0 0 16px; text-align: center; font-size: 17px; color: #94a3b8;">Start with the free check. Monthly plans renew automatically and cancel anytime. Yearly = 10 months.</p>
-<p style="margin: 0 auto 44px; width: fit-content; background: #4d7bff; color: #0d1030; font-weight: 800; font-size: 15px; padding: 8px 16px; border-radius: 999px;">Launch offer: 30% off the first 3 months for the first 10 clients</p>
+<p style="margin: 0 0 16px; text-align: center; font-size: 17px; line-height: 1.8; color: #94a3b8;">Start with the free check. Monthly plans renew automatically and cancel anytime. Yearly = 10 months.</p>
+<p class="launch-pill" style="margin: 0 auto 44px; width: fit-content; max-width: 100%; text-align: center; line-height: 1.6; background: #4d7bff; color: #0d1030; font-weight: 800; font-size: 15px; padding: 8px 16px; border-radius: 999px;">Launch offer: 30% off the first 3 months for the first 10 clients</p>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; align-items: stretch;">
 <div style="background: #111540; border: 1px solid #1e2a5e; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
 <h3 style="margin: 0; font-weight: 800; font-size: 20px; color: #ffffff;">Visibility Report</h3>
@@ -124,7 +124,7 @@ input{font-family:inherit}
 <p style="margin: 0;"><span class="lat" style="font-size: 40px; font-weight: 700; color: #ffffff;">$299</span><span style="color: #94a3b8; font-size: 15px;"> /month</span></p>
 <p class="lat" style="margin: 4px 0 0; font-size: 13px; color: #94a3b8;">≈ SAR 1,121 · AED 1,098</p>
 <p style="margin: 6px 0 0; font-size: 13px; font-weight: 700; color: #60a5fa;">$209 for the first 3 months (launch offer)</p>
-<p style="margin: 0; font-size: 15px; line-height: 1.8; color: #cbd5e1;">4 mention articles a month on strong sites<br>Monthly visibility report<br>Client dashboard</p>
+<ul class="feat" style="color: #cbd5e1;"><li>4 mention articles a month on strong sites</li><li>Monthly visibility report</li><li>Client dashboard</li></ul>
 <a href="/subscribe?plan=starter&lang=en" style="margin-top: auto; text-align: center; border: 1px solid #4d7bff; color: #ffffff; padding: 12px; border-radius: 10px; font-weight: 700;">Subscribe</a>
 </div>
 <div style="background: #ffffff; color: #020817; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
@@ -132,7 +132,7 @@ input{font-family:inherit}
 <p style="margin: 0;"><span class="lat" style="font-size: 40px; font-weight: 700;">$599</span><span style="color: #5c6b80; font-size: 15px;"> /month</span></p>
 <p class="lat" style="margin: 4px 0 0; font-size: 13px; color: #5c6b80;">≈ SAR 2,246 · AED 2,200</p>
 <p style="margin: 6px 0 0; font-size: 13px; font-weight: 700; color: #2563eb;">$419 for the first 3 months (launch offer)</p>
-<p style="margin: 0; font-size: 15px; line-height: 1.9; color: #334155;">10 mention articles a month<br>Your site optimized for AI answers<br>Monthly report and dashboard</p>
+<ul class="feat" style="color: #334155;"><li>10 mention articles a month</li><li>Your site optimized for AI answers</li><li>Monthly report and dashboard</li></ul>
 <a href="/subscribe?plan=growth&lang=en" style="margin-top: auto; text-align: center; background: #2563eb; color: #ffffff; padding: 12px; border-radius: 10px; font-weight: 800;">Subscribe</a>
 </div>
 <div style="background: #111540; border: 1px solid #1e2a5e; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
@@ -140,7 +140,7 @@ input{font-family:inherit}
 <p style="margin: 0;"><span class="lat" style="font-size: 40px; font-weight: 700; color: #ffffff;">$999</span><span style="color: #94a3b8; font-size: 15px;"> /month</span></p>
 <p class="lat" style="margin: 4px 0 0; font-size: 13px; color: #94a3b8;">≈ SAR 3,746 · AED 3,669</p>
 <p style="margin: 6px 0 0; font-size: 13px; font-weight: 700; color: #60a5fa;">$699 for the first 3 months (launch offer)</p>
-<p style="margin: 0; font-size: 15px; line-height: 1.8; color: #cbd5e1;">20 mention articles a month<br>Major Gulf newspapers<br>Weekly report</p>
+<ul class="feat" style="color: #cbd5e1;"><li>20 mention articles a month</li><li>Major Gulf newspapers</li><li>Weekly report</li></ul>
 <a href="/subscribe?plan=lead&lang=en" style="margin-top: auto; text-align: center; border: 1px solid #4d7bff; color: #ffffff; padding: 12px; border-radius: 10px; font-weight: 700;">Subscribe</a>
 </div>
 </div>
@@ -173,6 +173,7 @@ input{font-family:inherit}
 </footer>
 
 </div>
+<a href="#audit" class="m-sticky" id="m-sticky">Check my visibility free</a>
 <script src="/app.js" defer></script>
 </body>
 </html>

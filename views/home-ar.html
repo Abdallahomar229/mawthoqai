@@ -43,23 +43,23 @@ input{font-family:inherit}
 </div>
 </header>
 
-<section id="audit" style="max-width: 1200px; margin: 0 auto; padding: 88px 24px 96px; display: flex; flex-wrap: wrap; gap: 56px; align-items: center;">
-<div style="flex: 1 1 480px; min-width: 0;">
+<section id="audit" style="max-width: 1200px; margin: 0 auto; padding: 88px 24px 96px; display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-end;">
+<div style="flex: 1.35 1 520px; min-width: 0;">
 <p style="margin: 0 0 16px; color: #2563eb; font-weight: 700; font-size: 15px;">الظهور في إجابات الذكاء الاصطناعي بالعربية</p>
-<h1 style="margin: 0 0 20px; font-weight: 800; font-size: 52px; line-height: 1.35;">حين يسأل عملاؤك ChatGPT، هل يذكر اسمك؟</h1>
+<h1 class="hero-h1" style="margin: 0 0 20px; font-weight: 800; font-size: 46px; line-height: 1.35;">حين يسأل عملاؤك <bdi>ChatGPT</bdi>،<br class="d-br"> هل يذكر اسمك؟</h1>
 <p style="margin: 0 0 32px; font-size: 19px; line-height: 1.9; color: #5c6b80;">نقيس ظهور علامتك في <bdi>ChatGPT</bdi> وفي <bdi>Gemini</bdi> وإجابات جوجل الذكية، ثم نرفعه بمقالات منشورة على مواقع عربية موثوقة تعتمد عليها هذه الإجابات.</p>
 <form id="audit-form" method="post" action="/api/audit" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; max-width: 520px;">
 <label for="brand" style="font-size: 14px; font-weight: 700;">اسم علامتك</label>
-<input id="brand" name="brand" required maxlength="80" type="text" placeholder="مثال: عيادات النخبة" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px;">
+<input id="brand" name="brand" required maxlength="80" type="text" placeholder="مثال: عيادات النخبة" class="hero-in" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px;">
 <label for="site" style="font-size: 14px; font-weight: 700;">موقعك <span style="font-weight:400;color:#5c6b80">(اختياري)</span></label>
-<input id="site" name="site" type="url" placeholder="https://" class="lat" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px; text-align: right; direction: ltr;">
+<input id="site" name="site" type="url" placeholder="https://" class="lat hero-in" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px; text-align: right; direction: ltr;">
 <label for="email" style="font-size: 14px; font-weight: 700;">بريدك لاستلام التقرير</label>
-<input id="email" name="email" required type="email" placeholder="name@company.com" class="lat" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px; text-align: right;">
+<input id="email" name="email" required type="email" placeholder="name@company.com" class="lat hero-in" style="height: 48px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 14px; font-size: 16px; text-align: right;">
 <button type="submit" style="height: 52px; border: 0; border-radius: 10px; background: #2563eb; color: #ffffff; font-family: inherit; font-weight: 800; font-size: 17px; cursor: pointer;">افحص ظهوري مجانًا</button>
-<p id="audit-msg" style="margin: 0; font-size: 13px; color: #5c6b80;">تقرير خلال دقائق من إجابات Gemini: ظهورك مقابل منافسيك، بلا بطاقة دفع. التقرير الشهري للمشتركين يشمل ChatGPT أيضًا.</p>
+<p id="audit-msg" style="margin: 0; font-size: 13px; line-height: 1.75; color: #5c6b80;">تقرير خلال دقائق من إجابات Gemini: ظهورك مقابل منافسيك، بلا بطاقة دفع. التقرير الشهري للمشتركين يشمل ChatGPT أيضًا.</p>
 </form>
 </div>
-<div style="flex: 1 1 420px; min-width: 0; background: #f5f7fa; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
+<div style="flex: 1 1 380px; min-width: 0; background: #f5f7fa; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
 <div style="display: flex; justify-content: space-between; align-items: center;">
 <span style="font-weight: 800; font-size: 17px;">تقرير الظهور</span>
 <span style="font-size: 12px; color: #5c6b80; background: #ffffff; padding: 4px 10px; border-radius: 999px;">مثال توضيحي</span>
@@ -71,7 +71,7 @@ input{font-family:inherit}
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
 <div style="background: #ffffff; border-radius: 12px; padding: 14px; border: 1px solid #e2e8f0;"><p class="lat" style="margin: 0 0 8px; font-size: 13px; font-weight: 700;">ChatGPT</p><p style="margin: 0; font-size: 14px; color: #dc2626; font-weight: 700;">لم تُذكر</p></div>
 <div style="background: #ffffff; border-radius: 12px; padding: 14px; border: 1px solid #e2e8f0;"><p class="lat" style="margin: 0 0 8px; font-size: 13px; font-weight: 700;">Gemini</p><p style="margin: 0; font-size: 14px; color: #059669; font-weight: 700;">ذُكرت</p></div>
-<div style="background: #ffffff; border-radius: 12px; padding: 14px; border: 1px solid #e2e8f0;"><p style="margin: 0 0 8px; font-size: 13px; font-weight: 700;">جوجل الذكي</p><p style="margin: 0; font-size: 14px; color: #dc2626; font-weight: 700;">لم تُذكر</p></div>
+<div style="background: #ffffff; border-radius: 12px; padding: 14px; border: 1px solid #e2e8f0;"><p style="margin: 0 0 8px; font-size: 13px; font-weight: 700; white-space: nowrap;">جوجل الذكي</p><p style="margin: 0; font-size: 14px; color: #dc2626; font-weight: 700;">لم تُذكر</p></div>
 </div>
 <div style="background: #ffffff; border-radius: 14px; padding: 16px 18px; border: 1px solid #e2e8f0;">
 <p style="margin: 0 0 10px; font-size: 13px; color: #5c6b80;">المنافسون الذين ظهروا بدلًا منك</p>
@@ -109,8 +109,8 @@ input{font-family:inherit}
 <section id="pricing" style="background: #0d1030; color: #f1f5f9; padding: 96px 24px;">
 <div style="max-width: 1200px; margin: 0 auto;">
 <h2 style="margin: 0 0 12px; font-weight: 800; font-size: 36px; text-align: center; color: #ffffff;">الأسعار</h2>
-<p style="margin: 0 0 16px; text-align: center; font-size: 17px; color: #94a3b8;">ابدأ بالفحص المجاني. الدفع الشهري يتجدد تلقائيًا ويُلغى متى شئت، والسنوي بسعر 10 أشهر.</p>
-<p style="margin: 0 auto 44px; width: fit-content; background: #4d7bff; color: #0d1030; font-weight: 800; font-size: 15px; padding: 8px 16px; border-radius: 999px;">عرض الإطلاق: خصم 30% لأول 3 أشهر لأول 10 عملاء</p>
+<p style="margin: 0 0 16px; text-align: center; font-size: 17px; line-height: 1.8; color: #94a3b8;">ابدأ بالفحص المجاني. الدفع الشهري يتجدد تلقائيًا ويُلغى متى شئت، والسنوي بسعر 10 أشهر.</p>
+<p class="launch-pill" style="margin: 0 auto 44px; width: fit-content; max-width: 100%; text-align: center; line-height: 1.6; background: #4d7bff; color: #0d1030; font-weight: 800; font-size: 15px; padding: 8px 16px; border-radius: 999px;">عرض الإطلاق: خصم 30% لأول 3 أشهر لأول 10 عملاء</p>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; align-items: stretch;">
 <div style="background: #111540; border: 1px solid #1e2a5e; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
 <h3 style="margin: 0; font-weight: 800; font-size: 20px; color: #ffffff;">تقرير الظهور</h3>
@@ -124,7 +124,7 @@ input{font-family:inherit}
 <p style="margin: 0;"><span class="lat" style="font-size: 40px; font-weight: 700; color: #ffffff;">$299</span><span style="color: #94a3b8; font-size: 15px;"> شهريًا</span></p>
 <p style="margin: 4px 0 0; font-size: 13px; color: #94a3b8;">نحو <span class="lat">1,121</span> ريال أو <span class="lat">1,098</span> درهم</p>
 <p style="margin: 6px 0 0; font-size: 13px; font-weight: 700; color: #60a5fa;"><span class="lat">$209</span> لأول 3 أشهر بعرض الإطلاق</p>
-<p style="margin: 0; font-size: 15px; line-height: 1.9; color: #cbd5e1;">4 مقالات ذكر شهريًا على مواقع قوية<br>تقرير ظهور شهري<br>لوحة متابعة</p>
+<ul class="feat" style="color: #cbd5e1;"><li>4 مقالات ذكر شهريًا على مواقع قوية</li><li>تقرير ظهور شهري</li><li>لوحة متابعة</li></ul>
 <a href="/subscribe?plan=starter&lang=ar" style="margin-top: auto; text-align: center; border: 1px solid #4d7bff; color: #ffffff; padding: 12px; border-radius: 10px; font-weight: 700;">اشترك</a>
 </div>
 <div style="background: #ffffff; color: #020817; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
@@ -132,7 +132,7 @@ input{font-family:inherit}
 <p style="margin: 0;"><span class="lat" style="font-size: 40px; font-weight: 700;">$599</span><span style="color: #5c6b80; font-size: 15px;"> شهريًا</span></p>
 <p style="margin: 4px 0 0; font-size: 13px; color: #5c6b80;">نحو <span class="lat">2,246</span> ريال أو <span class="lat">2,200</span> درهم</p>
 <p style="margin: 6px 0 0; font-size: 13px; font-weight: 700; color: #2563eb;"><span class="lat">$419</span> لأول 3 أشهر بعرض الإطلاق</p>
-<p style="margin: 0; font-size: 15px; line-height: 1.9; color: #334155;">10 مقالات ذكر شهريًا<br>تحسين صفحات موقعك للإجابات<br>تقرير شهري ولوحة متابعة</p>
+<ul class="feat" style="color: #334155;"><li>10 مقالات ذكر شهريًا</li><li>تحسين صفحات موقعك للإجابات</li><li>تقرير شهري ولوحة متابعة</li></ul>
 <a href="/subscribe?plan=growth&lang=ar" style="margin-top: auto; text-align: center; background: #2563eb; color: #ffffff; padding: 12px; border-radius: 10px; font-weight: 800;">اشترك</a>
 </div>
 <div style="background: #111540; border: 1px solid #1e2a5e; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px;">
@@ -140,7 +140,7 @@ input{font-family:inherit}
 <p style="margin: 0;"><span class="lat" style="font-size: 40px; font-weight: 700; color: #ffffff;">$999</span><span style="color: #94a3b8; font-size: 15px;"> شهريًا</span></p>
 <p style="margin: 4px 0 0; font-size: 13px; color: #94a3b8;">نحو <span class="lat">3,746</span> ريال أو <span class="lat">3,669</span> درهم</p>
 <p style="margin: 6px 0 0; font-size: 13px; font-weight: 700; color: #60a5fa;"><span class="lat">$699</span> لأول 3 أشهر بعرض الإطلاق</p>
-<p style="margin: 0; font-size: 15px; line-height: 1.9; color: #cbd5e1;">20 مقال ذكر شهريًا<br>نشر في صحف خليجية كبرى<br>تقرير أسبوعي</p>
+<ul class="feat" style="color: #cbd5e1;"><li>20 مقال ذكر شهريًا</li><li>نشر في صحف خليجية كبرى</li><li>تقرير أسبوعي</li></ul>
 <a href="/subscribe?plan=lead&lang=ar" style="margin-top: auto; text-align: center; border: 1px solid #4d7bff; color: #ffffff; padding: 12px; border-radius: 10px; font-weight: 700;">اشترك</a>
 </div>
 </div>
@@ -173,6 +173,7 @@ input{font-family:inherit}
 </footer>
 
 </div>
+<a href="#audit" class="m-sticky" id="m-sticky">افحص ظهورك مجانًا</a>
 <script src="/app.js" defer></script>
 </body>
 </html>
