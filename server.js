@@ -133,7 +133,7 @@ const ORG = { '@context': 'https://schema.org', '@type': 'Organization', name: '
 function faqLd(view) {
   const full = fs.readFileSync(path.join(__dirname, 'views', view + '.html'), 'utf8');
   const html = (full.split('id="faq"')[1] || '').split('</section>')[0];
-  const re = /<h3[^>]*>([\s\S]*?)<\/h3><p[^>]*>([\s\S]*?)<\/p>/g; const items = []; let m;
+  const re = /<h3[^>]*>([\s\S]*?)<\/h3>(?:<\/summary>)?<p[^>]*>([\s\S]*?)<\/p>/g; const items = []; let m;
   const txt = (x) => x.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
   while ((m = re.exec(html))) items.push({ '@type': 'Question', name: txt(m[1]), acceptedAnswer: { '@type': 'Answer', text: txt(m[2]) } });
   return items.length ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items } : null;
@@ -228,6 +228,13 @@ app.get('/r/:id', async (req, res, next) => {
     competitors: r.competitors.slice(0, 6).map((c) => `<div class="row-between"><span>${esc(c.name)}</span><span class="lat" style="font-weight:700">${c.count}/${r.total}</span></div>`).join('')
       || `<p class="muted" style="margin:0">${T('لم تتكرر علامات بعينها في الإجابات، وهذه فرصة لأن تكون أول اسم يُذكر.', 'No brand repeats across the answers: a chance to become the first name mentioned.')}</p>`,
     pendingBlock: '',
+    meaning: (() => {
+      const v = r.score === 0 ? T('حين يسأل عملاؤك أدوات الذكاء الاصطناعي، لا يظهر اسمك في أي إجابة، وتذهب الترشيحات كلها لغيرك.', 'When customers ask AI tools, your name does not appear in any answer: every recommendation goes to someone else.')
+        : r.score < 50 ? T('تظهر في أقل من نصف الإجابات؛ أغلب من يسأل لا يسمع باسمك، وهذه فجوة يمكن سدّها بمقالات ذكر على مواقع موثوقة.', 'You appear in less than half the answers: most people who ask never hear your name. Mention articles on trusted sites close this gap.')
+        : T('ظهورك جيد، والخطوة التالية تثبيته ورفعه قبل أن يسبقك المنافسون إلى الأسئلة نفسها.', 'Your visibility is solid. The next step is to lock it in before competitors take the same questions.');
+      const stat = (n, l) => `<div style="flex:1 1 0;min-width:0;background:#f5f7fa;border-radius:12px;padding:12px 14px"><div class="lat" style="font-size:24px;font-weight:800;color:#0d1030">${n}</div><div class="muted small">${l}</div></div>`;
+      return `<div class="notice" style="margin:18px 0 0">${v}</div><div style="display:flex;gap:8px;margin-top:16px">${stat(r.total, T('إجابة فحصناها', 'answers checked'))}${stat(r.hits, T('إجابة ذكرتك', 'answers naming you'))}${stat(r.competitors.length, T('منافس ظهر بدلًا منك', 'competitors named instead'))}</div>`;
+    })(),
     actions: (() => {
       const url = `${BASE}/r/${a.id}`;
       const msg = T(`فحصت ظهور ${a.brand} في إجابات ChatGPT وGemini: ${r.score}%. افحص علامتك مجانًا: ${BASE}`, `I checked ${a.brand} in ChatGPT and Gemini answers: ${r.score}%. Check yours free: ${BASE}/en`);

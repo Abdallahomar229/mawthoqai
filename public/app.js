@@ -28,4 +28,5 @@
     if(foot)new IntersectionObserver(function(e){footVis=e[0].isIntersecting;upd()}).observe(foot);
     ms.addEventListener('click',function(){setTimeout(function(){var b=document.getElementById('brand');if(b)b.focus({preventScroll:true})},450)});
   }
+  if(window.matchMedia&&matchMedia('(max-width:760px)').matches){var fq=document.querySelectorAll('.faq-item');for(var k=1;k<fq.length;k++)fq[k].removeAttribute('open')}
 })();

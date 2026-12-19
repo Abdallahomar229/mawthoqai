@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/app.css?v=20261219c">
+<link rel="stylesheet" href="/app.css?v=20261219e">
 </head>
 <body class="bg-soft">
 <header class="topbar"><div class="wrap row-between">
@@ -22,7 +22,7 @@
 <div class="card" style="flex:2 1 520px;padding:32px">
 <p class="muted small" style="margin:0 0 8px">نتيجة الفحص المجاني · {{date}}</p>
 <h1 class="h1-sm">{{brand}} {{{headline}}}</h1>
-<p class="lead">سألنا {{{enginesText}}} {{qCount}} أسئلة يطرحها عملاء مجالك، ورصدنا العلامات التي تذكرها الإجابات.</p>
+<p class="lead">سألنا {{{enginesText}}} {{qCount}} أسئلة يطرحها عملاء مجالك، ورصدنا العلامات التي تذكرها الإجابات.</p>{{{meaning}}}
 </div>
 <div class="card center-col" style="flex:1 1 260px;padding:32px">
 <div class="ring" style="background:conic-gradient(#2563eb 0 {{score}}%, #e2e8f0 {{score}}% 100%)"><div><span class="lat">{{score}}%</span></div></div>
@@ -56,6 +56,6 @@
 </div>
 <p class="muted small" style="margin:0">النتائج لقطة من إجابات Gemini وقت الفحص، وقد تختلف من سؤال لآخر ومن يوم لآخر. التقرير الشهري للمشتركين يقيس ChatGPT وGemini معًا.</p>
 </main>
-<script src="/app.js?v=20261219c" defer></script>
+<script src="/app.js?v=20261219e" defer></script>
 </body>
 </html>

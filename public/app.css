@@ -114,3 +114,17 @@ ul.feat li::before{content:"";position:absolute;inset-inline-start:0;top:5px;wid
   main.wrap{padding-left:20px;padding-right:20px}
 }
 .card p.muted{line-height:1.8}
+.faq-item{border:1px solid #e2e8f0;border-radius:14px;padding:20px 24px;background:#fff}
+.faq-item summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary h3{margin:0!important}
+.faq-item summary::after{content:"";width:9px;height:9px;border-right:2px solid #64748b;border-bottom:2px solid #64748b;transform:rotate(45deg);transition:transform .2s;flex:none;margin-top:-4px}
+.faq-item[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.faq-item[open] summary{margin-bottom:8px}
+@media (max-width:760px){
+  .faq-item{padding:16px 18px}
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+  .kpis>*{padding:12px!important}
+  .kpis p.muted.small{font-size:12px!important;line-height:1.5;margin-bottom:6px!important}
+  .kpis [style*="font-size:32px"]{font-size:22px!important}
+}
