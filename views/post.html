@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{title}} — موثوق AI</title>
+<title>{{title}} — {{brandName}}</title>
 <meta name="description" content="{{description}}">
 {{{seo}}}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -12,11 +12,12 @@
 <link rel="stylesheet" href="/app.css">
 </head>
 <body class="bg-soft">
-<header class="topbar"><div class="wrap row-between"><a href="/" class="logo"><img src="/brand/mawthoqai-logo.svg" alt="موثوق AI" width="148" height="41" style="display:block;height:48px;width:auto"></a><a href="/app" class="small">لوحتي</a></div></header>
+<header class="topbar"><div class="wrap row-between"><a href="{{home}}" class="logo"><img src="/brand/mawthoqai-logo.svg" alt="{{brandName}}" width="148" height="41" style="display:block;height:48px;width:auto"></a>{{{nav}}}</div></header>
 <main class="wrap prose">
 <p class="muted small">{{date}}</p>
 <h1>{{title}}</h1>
 {{{body}}}
+{{{cta}}}
 </main>
 <script src="/app.js" defer></script>
 </body>

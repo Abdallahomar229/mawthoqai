@@ -131,8 +131,9 @@ const ORG = { '@context': 'https://schema.org', '@type': 'Organization', name: '
   logo: BASE + '/icon-512.png', parentOrganization: { '@type': 'Organization', name: 'Mawthoq Post', url: 'https://mawthoqpost.com' },
   contactPoint: { '@type': 'ContactPoint', email: 'ai@mawthoqpost.com', contactType: 'sales', availableLanguage: ['ar', 'en'] } };
 function faqLd(view) {
-  const html = fs.readFileSync(path.join(__dirname, 'views', view + '.html'), 'utf8');
-  const re = /font-size: 17px;">([\s\S]*?)<\/h3><p[^>]*>([\s\S]*?)<\/p>/g; const items = []; let m;
+  const full = fs.readFileSync(path.join(__dirname, 'views', view + '.html'), 'utf8');
+  const html = (full.split('id="faq"')[1] || '').split('</section>')[0];
+  const re = /<h3[^>]*>([\s\S]*?)<\/h3><p[^>]*>([\s\S]*?)<\/p>/g; const items = []; let m;
   const txt = (x) => x.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
   while ((m = re.exec(html))) items.push({ '@type': 'Question', name: txt(m[1]), acceptedAnswer: { '@type': 'Answer', text: txt(m[2]) } });
   return items.length ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items } : null;
@@ -335,7 +336,7 @@ function pubLang(req, res) {
 
 /* ---------- auth ---------- */
 app.get('/login', (req, res) => res.send(page(pubLang(req, res) === 'en' ? 'login-en' : 'login', {
-  next: esc(String(req.query.next || '/app')), google: env.GOOGLE_CLIENT_ID ? '' : 'style="display:none"', msg: '',
+  title: pubLang(req, res) === 'en' ? 'Log in — Mawthoq AI' : 'الدخول إلى لوحتك — موثوق AI', next: esc(String(req.query.next || '/app')), google: env.GOOGLE_CLIENT_ID ? '' : 'style="display:none"', msg: '',
 })));
 app.post('/login', async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
@@ -717,19 +718,32 @@ app.get('/thanks', (req, res) => {
     ? '<div class="card center-col" style="padding:48px" dir="ltr"><h1 class="h1-sm">Thank you, payment received</h1><p class="muted">We emailed your dashboard link. Open it to set your questions and competitors; your first article starts within a week.</p></div>'
     : '<div class="card center-col" style="padding:48px"><h1 class="h1-sm">شكرًا، تم الدفع بنجاح</h1><p class="muted">أرسلنا رابط لوحتك إلى بريدك. افتحه لتحديد أسئلتك ومنافسيك، ونبدأ أول مقال خلال أسبوع.</p></div>' }));
 });
-app.get('/blog', async (req, res) => {
-  const posts = (await q(`select slug,title,excerpt,lang,published_at from posts where published_at<=now() order by published_at desc limit 50`)).rows;
-  res.send(page('simple', { title: 'المدونة — موثوق AI', body: `<h1 class="h1-sm">مدونة الظهور في إجابات الذكاء الاصطناعي</h1><div class="stack-sm">${
-    posts.map((p) => `<a class="card" style="padding:22px;display:block;color:inherit" href="/blog/${esc(p.slug)}"><h2 class="h2-sm">${esc(p.title)}</h2><p class="muted" style="margin:8px 0 0">${esc(p.excerpt || '')}</p></a>`).join('')
-    || '<p class="muted">أول المقالات قريبًا.</p>'}</div>` }));
-});
+async function blogIndex(req, res, en) {
+  const posts = (await q(`select slug,title,excerpt,lang,published_at from posts where published_at<=now() and lang=$1 order by published_at desc limit 50`, [en ? 'en' : 'ar'])).rows;
+  const title = en ? 'AI visibility blog — Mawthoq AI' : 'المدونة — موثوق AI';
+  const list = posts.map((p) => `<a class="card" style="padding:22px;display:block;color:inherit" href="/blog/${esc(p.slug)}"><h2 class="h2-sm">${esc(p.title)}</h2><p class="muted" style="margin:8px 0 0">${esc(p.excerpt || '')}</p></a>`).join('')
+    || `<p class="muted">${en ? 'First articles coming soon.' : 'أول المقالات قريبًا.'}</p>`;
+  const body = `<h1 class="h1-sm">${en ? 'Getting named in AI answers: the blog' : 'مدونة الظهور في إجابات الذكاء الاصطناعي'}</h1><div class="stack-sm">${list}</div>${blogCta(en)}`;
+  const html = page('simple', { title, body: en ? `<div dir="ltr" lang="en" class="stack">${body}</div>` : body });
+  res.send(en ? html.replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">').replace('<a href="/" class="logo">', '<a href="/en" class="logo">')
+    .replace(/<nav class="topnav">[\s\S]*?<\/nav>/, '<nav class="topnav"><a href="/en#pricing">Pricing</a><a href="/app" class="topnav-cta">Log in</a></nav>') : html);
+}
+const blogCta = (en) => en
+  ? `<div class="card" dir="ltr" style="padding:28px;margin-top:32px;background:#0d1030;color:#fff;border:0"><h2 class="h2-sm" style="color:#fff;margin:0 0 8px">Does ChatGPT name your brand?</h2><p style="margin:0 0 16px;color:#cbd5e1">Free check in minutes: your visibility against your competitors, no card needed.</p><a class="btn" href="/en#audit">Check my visibility free</a></div>`
+  : `<div class="card" style="padding:28px;margin-top:32px;background:#0d1030;color:#fff;border:0"><h2 class="h2-sm" style="color:#fff;margin:0 0 8px">هل يذكر ChatGPT اسم علامتك؟</h2><p style="margin:0 0 16px;color:#cbd5e1">فحص مجاني خلال دقائق: ظهورك مقابل منافسيك، بلا بطاقة دفع.</p><a class="btn" href="/#audit">افحص ظهورك مجانًا</a></div>`;
+app.get('/blog', (req, res) => blogIndex(req, res, false));
+app.get('/en/blog', (req, res) => blogIndex(req, res, true));
 app.get('/blog/:slug', async (req, res, next) => {
   const p = (await q(`select * from posts where slug=$1 and published_at<=now()`, [req.params.slug])).rows[0];
   if (!p) return next();
   const art = { '@context': 'https://schema.org', '@type': 'Article', headline: p.title, description: p.excerpt || '', inLanguage: p.lang,
     datePublished: p.published_at.toISOString(), mainEntityOfPage: BASE + '/blog/' + p.slug, image: BASE + '/og.png',
     author: { '@type': 'Organization', name: 'فريق موثوق AI' }, publisher: { '@type': 'Organization', name: 'Mawthoq AI', logo: { '@type': 'ImageObject', url: BASE + '/icon-512.png' } } };
-  res.send(page('post', { title: p.title, description: p.excerpt || '', lang: p.lang, dir: p.lang === 'en' ? 'ltr' : 'rtl', body: p.html, date: p.published_at.toISOString().slice(0, 10),
+  const en = p.lang === 'en';
+  res.send(page('post', { brandName: en ? 'Mawthoq AI' : 'موثوق AI', home: en ? '/en' : '/', cta: blogCta(en),
+    nav: en ? '<nav class="topnav"><a href="/en/blog">Blog</a><a href="/en#pricing">Pricing</a><a href="/app" class="topnav-cta">Log in</a></nav>'
+      : '<nav class="topnav"><a href="/blog">المدونة</a><a href="/#pricing">الأسعار</a><a href="/app" class="topnav-cta">دخول</a></nav>',
+    title: p.title, description: p.excerpt || '', lang: p.lang, dir: p.lang === 'en' ? 'ltr' : 'rtl', body: p.html, date: p.published_at.toISOString().slice(0, 10),
     seo: seoHead({ path: '/blog/' + p.slug, title: p.title, description: p.excerpt || '', lang: p.lang, type: 'article', ld: [art] }) }));
 });
 for (const [route, file] of [['/terms', 'terms'], ['/privacy', 'privacy'], ['/refund', 'refund']]) {
@@ -738,7 +752,7 @@ for (const [route, file] of [['/terms', 'terms'], ['/privacy', 'privacy'], ['/re
 app.get('/robots.txt', (req, res) => res.type('text').send(`User-agent: *\nAllow: /\nDisallow: /r/\nDisallow: /app\nSitemap: ${BASE}/sitemap.xml\n`));
 app.get('/sitemap.xml', async (req, res) => {
   const posts = (await q(`select slug,published_at from posts where published_at<=now()`)).rows;
-  const urls = ['/', '/en', '/blog', '/terms', '/privacy', '/refund'].map((u) => `<url><loc>${BASE}${u}</loc></url>`)
+  const urls = ['/', '/en', '/blog', '/en/blog', '/terms', '/privacy', '/refund'].map((u) => `<url><loc>${BASE}${u}</loc></url>`)
     .concat(posts.map((p) => `<url><loc>${BASE}/blog/${p.slug}</loc><lastmod>${p.published_at.toISOString().slice(0, 10)}</lastmod></url>`));
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`);
 });

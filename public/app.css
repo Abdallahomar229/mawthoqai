@@ -44,7 +44,13 @@ button[disabled]{opacity:.7;cursor:wait}
   h1:not(.h1-sm){font-size:34px!important;line-height:1.4!important}
   .h1-sm{font-size:26px!important;line-height:1.45!important}
   h2:not(.h2-sm){font-size:26px!important}
-  header nav{display:none!important}
+  header nav:not(.topnav){order:3;width:100%;flex-wrap:nowrap!important;overflow-x:auto;gap:22px!important;font-size:14px!important;white-space:nowrap;padding-top:4px;scrollbar-width:none}
+  header nav:not(.topnav)::-webkit-scrollbar{display:none}
+  header>div{gap:12px 16px!important;padding:12px 16px!important}
+  header .fam-pill,header .d-only{display:none!important}
+  header a[href="#audit"]{padding:9px 14px!important;font-size:14px!important}
+  header img{height:40px!important}
+  .topnav a:not(.topnav-cta){display:none}
   section{padding-top:56px!important;padding-bottom:56px!important}
   .qtable{min-width:0}
   .qtable thead{display:none}
@@ -63,3 +69,12 @@ button[disabled]{opacity:.7;cursor:wait}
 .dash-mnav a{color:#334155}
 .dash-mnav button{border:0;background:none;font:inherit;color:#64748b;cursor:pointer;padding:0}
 .dash-mnav>a:first-child{margin-inline-end:auto}
+
+.topnav{display:flex;align-items:center;gap:20px;font-size:15px}
+.topnav a{color:#1e293b}
+.topnav a:hover{color:#2563eb}
+.topnav .topnav-cta{background:#2563eb;color:#fff;font-weight:700;padding:9px 16px;border-radius:10px}
+.topnav .topnav-cta:hover{background:#1d4ed8;color:#fff}
+
+.m-only{display:none}
+@media (max-width:760px){.m-only{display:inline}}
